@@ -1,0 +1,2803 @@
+TERMOS DE USO
+O não cumprimento de qualquer puma das regras abaixo descritas, implica no bloqueio da API.
+
+Este bloqueio será realizado automaticamente pelo sistema.
+
+Para que ocorra o desbloqueio da API será necessário uma avaliação prévia por parte da AutoGestor.
+
+O limite máximo de requisições é de 60 por minuto. Após atingir este limite, a API responderá 429.
+Por este motivo recomendamos o uso de filas em nosso material de apoio.
+
+É terminantemente proibido, exibir os veículos e fotos no site e/ou sistema da loja através da API, pois a API tem como objetivo permitir a sistemas de terceiros que cadastrem, alterem ou excluam veículos no sistema AutoGestor. Caso deseje obter o estoque de veículos na API, você deve armazenar os veículos em sua base de dados, fotos em seu servidor e a partir desta base e servidor, exibir os veículos e fotos em seu site ou sistema.
+
+Para obter a identificação do cliente na API (X-AutoGestor-Cliente) o titular da conta deve acessar o sistema AutoGestor utilizando seus dados de acesso, e clicar no menu: "Administrador " >> "API ".
+
+Toda requisição cujo header "X-AutoGestor-Cliente" possuir uma valor válido, terá seus dados registrados em log para que o desenvolvedor da integração possa verificar o conteúdo de suas requisições enviadas à API.
+Este log terá seu conteúdo apagado todos os dias às 00:00 hs.
+Para visualizar o log das requisições, caso existam, acesse: https://agintegracao.com/api/v1/log/{X-AutoGestor-Cliente}.log
+Atenção! Trocar "{X-AutoGestor-Cliente}" pelo seu respectivo valor (int).
+
+
+MATERIAL DE APOIO
+O documento disposto no link abaixo tem como finalidade apresentar uma sugestão de como utilizar a API REST Autogestor para atualizar o estoque de veículos no seu site ou sistema.
+Como atualizar meu site fazendo uso da API REST Autogestor ?
+ 
+
+ 
+
+ 
+
+Autenticação
+Obter token
+Endereços (lista)
+Endereço (detalhes)
+ 
+
+ 
+
+Obter token
+
+Autenticar utilizando dados de acesso ao sistema AutoGestor para obter o Token.
+É possível utilizar o login e senha de qualquer usuário cadatrado que possua permissao do tipo API, mas recomendamos a criação de um usuário do tipo API exclusivo para uso na API evitando problemas futuros relacionados a possivel troca de senha por parte do usuário.
+Entre em contato com o administrador da conta e solicite a criação de um usuário do tipo API e fornecimento do login e senha.
+Somente o responsável pela conta pode criar usuários.
+A equipe AutoGestor não tem permissão para criar acessos nas contas.
+ 
+
+Requisiçao
+Método	URL
+POST	https://agintegracao.com/api/v1/clientes/login
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+BODY		
+{
+    "login" : "string" ,
+    "senha" : "string"
+}
+Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "token" : "string" ,
+    "validade" : "string"
+}
+
+O campo validade indica o tempo de vida útil do token.
+Exemplo: "900s" (neste caso, 900 segundos).
+Após este período é necessário gerar um novo token.
+A letra após o número indica a unidade de medida:
+s : Segundos;
+m : Minutos;
+h : Horas.
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/clientes/login
+-X POST
+-H 'X-AutoGestor-Cliente: int'
+-d '{"login" : "string","senha" : "string"}'
+$ch = curl_init( 'https://agintegracao.com/api/v1/clientes/login' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'POST' ,
+        CURLOPT_HTTPHEADER => array( 'X-AutoGestor-Cliente: int' ) ,
+        CURLOPT_POSTFIELDS => '{"login" : "string","senha" : "string"}' ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Endereços (lista)
+
+Obtém a lista de endereços.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/clientes/enderecos
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "enderecos" : [
+        {
+            "endereco" : "int" ,
+            "nome" : "string"
+        },
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/clientes/enderecos
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/clientes/enderecos' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Endereço (detalhes)
+
+Obtém os detalhes do endereço informado.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/clientes/enderecos/{endereco}
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	{endereco}	(int) Identificação do Endereço
+Obtido através do método que lista os endereços.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "endereco" : {
+        "nome" : "string" ,
+        "responsavel" : "string" ,
+        "logradouro" : "string" ,
+        "bairro" : "string" ,
+        "cep" : "string" ,
+        "cidade" : "string" ,
+        "uf" : "string" ,
+        "estado" : "string" ,
+        "telefones" : ["string" , "string" , ...] ,
+        "celulares" : ["string" , "string" , ...] ,
+        "email" : "string" ,
+        "site" : "string"
+    }
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/clientes/enderecos/{endereco}
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/clientes/enderecos/{endereco}' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+Veículos
+Veículos (lista)
+Veículo (detalhes)
+Inserir veículo
+Alterar veículo
+Modificar veículo
+Excluir veículo
+ 
+
+ 
+
+Veículos (lista)
+
+Obter estoque de veículos no sistema AutoGestor com possibilidade de filtrar por endereço.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/[{endereco}]
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	[{endereco}]	(int) Identificação do Endereço
+Obtido através do método que lista os endereços.	Opcional
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "veiculos" : [ int, int, int, ... ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/[{endereco}]
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/[{endereco}]' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Veículo (detalhes)
+
+Obtém os detalhes do veículo especificado na URL.
+O conteúdo da resposta permanece em cache por 60 minutos.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/{veiculo}/detalhes
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	{veiculo}	(int) Identificação do Veículo
+Obtido através do método que lista os veículos.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "detalhes" : {
+        "combustivel" : "string" ,
+        "cambio" : "int" ,
+        "cambio_nome" : "string" ,
+        "cor" : "string" ,
+        "preco" : double ,
+        "preco_sem_desconto" : double ,
+        "preco_de_repasse" : double ,
+        "valor_da_entrada" : double ,
+        "valor_da_parcela" : double ,
+        "numero_de_parcelas" : int ,
+        "data_de_alteracao" : "YYYY-MM-DDD HH:MM:SS" ,
+        "data_de_alteracao_imagem" : "YYYY-MM-DDD HH:MM:SS" ,
+        "ano_de_fabricacao" : int ,
+        "ano_de_modelo" : int ,
+        "renavam" : "string" ,
+        "chassi" : "string" ,
+        "titulo" : "string" ,
+        "estado_de_conservacao" : int ,
+        "estado_de_conservacao_nome" : "string" ,
+        "fotos" : boolean ,
+        "fotos_codigos" : [ int , int , ... ] ,
+        "marchas" : int ,
+        "motor" : int ,
+        "motor_nome" : "string" ,
+        "partida" : int ,
+        "partida_nome" : "string" ,
+        "freio" : int ,
+        "freio_nome" : "string" ,
+        "alimentacao" : int ,
+        "alimentacao_nome" : "string" ,
+        "refrigeracao" : int ,
+        "refrigeracao_nome" : "string" ,
+        "marca" : int ,
+        "marca_nome" : "string",
+        "modelo" : int ,
+        "modelo_nome" : "string",
+        "versao" : "string",
+        "versao_id" : "int" ,
+        "versao_nome" : "string" ,
+        "km" : "string" ,
+        "placa" : "string" ,
+        "acessorios" : [ int , int , ... ] ,
+        "cilindradas" : int ,
+        "portas" : int ,
+        "video" : "string" ,
+        "descricao" : "string" ,
+        "categoria" : int ,
+        "categoria_nome" : "string" ,
+        "carroceria" : int ,
+        "carroceria_nome" : "string" ,
+        "endereco" : int ,
+        "endereco_nome" : "string" ,
+        "tags" : ["string", ...] ,
+        "destaque" : "string" ,
+        "exibir_preco" : int ,
+        "atributos" : {
+            "potencia" : int
+        }
+    }
+}
+
+O campo fotos indica se o veículo possui ou não fotos. Exemplo: false = Não possui fotos e true = Sim, possui fotos.
+O campo fotos_codigos contém os identificadores das fotos. Exemplo: [1, 2, 3, ...].
+O campo destaque indica se o veículo deve ou não ser destacado no site da loja. Exemplo: false = Não destacar e true = Sim, destacar! (Este campo exige que o a conta possua "Site da Loja" ativo para poder selecionar a opção de "Destaque").
+O campo exibir_preco indica como exibir o preço no site da loja. Valores: 0 = Exibir o preço, 1 = Omitir preço, 2 = Exibir financiamento, 3 = Omitir preço e exibir financiamento (Este campo exige que o a conta possua "Site da Loja" ativo para poder selecionar a opção de "Exibir preço").
+O campo atributos.potencia corresponde à quantidade de cavalos do motor (HP/CV).
+O campo versao_id e versao_nome estão disponíveis no momento somente para veículos do tipo carros
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/{veiculo}/detalhes
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/{veiculo}/detalhes' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Inserir Veículo
+
+Cadastra um veículo no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+POST	https://agintegracao.com/api/v1/veiculos
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+BODY		
+{
+    "categoria" : int ,
+    "marca" : int ,
+    "modelo" : int ,
+    "versao" : "string",
+    "versao_id" : "int" ,
+    "versao_nome" : "string" ,
+    "combustivel" : "string" ,
+    "cambio" : "int" ,
+    "cor" : "string" ,
+    "preco" : double ,
+    "preco_sem_desconto" : double ,
+    "preco_de_repasse" : double ,
+    "valor_da_entrada" : double ,
+    "valor_da_parcela" : double ,
+    "numero_de_parcelas" : int ,
+    "ano_de_fabricacao" : int ,
+    "ano_de_modelo" : int ,
+    "renavam" : "string" ,
+    "chassi" : "string" ,
+    "titulo" : "string" ,
+    "estado_de_conservacao" : int ,
+    "marchas" : int ,
+    "motor" : int ,
+    "partida" : int ,
+    "freio" : int ,
+    "alimentacao" : int ,
+    "refrigeracao" : int ,
+    "km" : "string" ,
+    "placa" : "string" ,
+    "acessorios" : [ int , int , ... ] ,
+    "cilindradas" : int ,
+    "portas" : int ,
+    "video" : "string" ,
+    "descricao" : "string" ,
+    "carroceria" : int ,
+    "endereco" : int ,
+    "atributos" : {
+        "linha" : "string" ,
+        "potencia" : int
+    }
+}
+
+O campo endereco é o único de preenchimento obrigadtório. Para obter o código do(s) endereço(s) utilize o método enderecos
+Caso o campo versao_id seja omitido, versao_nome será utilizado pela API na tentativa de obter o código correspondente (Disponível no momento somente para veículos do tipo carros).
+O campo versao é utilizado em todas as categorias exceto "Carros".
+O campo categoria é obrigatório caso informe os campos referentes a marca, modelo e/ou versão. Sem a categoria, os valores para marca, modelo e versão não podem ser encontrados.
+Para obter os valores padrão para os campos categoria, modelo, versao_id, carroceria, estado_de_conservacao, motor, partida, freio, alimentacao, refrigeracao, combustivel, cambio e acessorios e visualize a seção Atributos deste manual. Valores informados que não existam no sistema AutoGestor serão ignorados.
+Os campos marchas, partida, freio, alimentacao e refrigeracao são específicos para Motos.
+O campo motor é específico para Motos e Náutica.
+No campo cilindradas informe o valor 1800 para motores 1.8, 2000 para 2.0 e assim por diante.
+O campo placa deve possuir a seguinte formatação: AAA-9999
+O campo video permite apenas urls do YouTube.
+O campo cor é opcional e deve conter o "Nome" (string) da cor. Porém, serão aceitos apenas as cores existentes no sistema Autogestor. Caso informe uma cor inexistente, ela será ignorada. Para obter os nomes da(s) cores(s) utilize o método cores
+O campo km, se informado, deve ser composto apenas por números, sem pontos ou virgulas.
+O campo atributos.linha corresponde à linha/série do modelo (Exemplo na marca Scania: "T", "F", "R", "G", ...).
+O campo atributos.potencia corresponde à quantidade de cavalos do motor (HP/CV) e será sempre arredondado para cima na dezena (ex.: 447 → 450).
+Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+201	
+{
+    "status" : true ,
+    "veiculo" : int
+}
+
+O campo veiculo contém o código do veículo recém cadastrado no sistema AutoGestor. Você precisa armazenar este código para alterar e/ou excluir o veículo posteriormente.
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos
+-X POST
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+-d {"modelo":int, ... }
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'POST' ,
+        CURLOPT_POSTFIELDS => '{"modelo" : int, ... }' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Alterar Veículo
+
+Altera os dados de um veículo no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+PUT	https://agintegracao.com/api/v1/veiculos/{veiculo}
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	{veiculo}	(int) Identificação do Veículo
+Obtido através do método que lista os veículos.	Obrigatório
+BODY		
+{
+    "categoria" : int ,
+    "marca" : int ,
+    "modelo" : int ,
+    "versao" : "string",
+    "versao_id" : "int" ,
+    "versao_nome" : "string" ,
+    "combustivel" : "string" ,
+    "cambio" : "int" ,
+    "cor" : "string" ,
+    "preco" : double ,
+    "preco_sem_desconto" : double ,
+    "preco_de_repasse" : double ,
+    "valor_da_entrada" : double ,
+    "valor_da_parcela" : double ,
+    "numero_de_parcelas" : int ,
+    "ano_de_fabricacao" : int ,
+    "ano_de_modelo" : int ,
+    "renavam" : "string" ,
+    "chassi" : "string" ,
+    "titulo" : "string" ,
+    "estado_de_conservacao" : int ,
+    "marchas" : int ,
+    "motor" : int ,
+    "partida" : int ,
+    "freio" : int ,
+    "alimentacao" : int ,
+    "refrigeracao" : int ,
+    "km" : "string" ,
+    "placa" : "string" ,
+    "acessorios" : [ int , int , ... ] ,
+    "cilindradas" : int ,
+    "portas" : int ,
+    "video" : "string" ,
+    "descricao" : "string" ,
+    "carroceria" : int ,
+    "endereco" : int ,
+    "atributos" : {
+        "linha" : "string" ,
+        "potencia" : int
+    } ,
+    "atualizar_filhos" : boolean ,
+    "atualizar_portais" : boolean
+}
+
+O campo categoria é obrigatório caso informe os campos referentes a marca, modelo e/ou versão. Sem a categoria, os valores para marca, modelo e versão não podem ser encontrados.
+Para mais detalhes, veja o parâmetro body no método inserir veículo.
+O campo atualizar_filhos é opcional e, quando enviado como true, replica a alteração nos veículos filhos (função "Pais e filhos" do sistema AutoGestor). Valores aceitos: true, 1, "1" ou "true". Com qualquer outro valor, os veículos filhos não são alterados. Quando o campo não é enviado, vale a configuração do Dealer no sistema AutoGestor (Administrador > Configurações > Veículos pais e filhos (API)), que por padrão não replica. O Dealer também pode definir que essa configuração sobrescreve o campo atualizar_filhos: nesse caso o campo é ignorado e vale sempre a configuração. A replicação não é imediata: é processada em segundo plano e pode levar alguns minutos.
+O campo atualizar_portais é opcional e, quando enviado como true, envia a alteração para os portais com integração em tempo real. Valores aceitos: true, 1, "1" ou "true".
+Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/{veiculo}
+-X PUT
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+-d {"categoria":int,"modelo":int, ... }
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/{veiculo}' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'PUT' ,
+        CURLOPT_POSTFIELDS => '{"modelo" : int, ... }' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Modificar Veículo
+
+Modifica apenas um único dado de um veículo no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+PATCH	https://agintegracao.com/api/v1/veiculos/{veiculo}
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	{veiculo}	(int) Identificação do Veículo
+Obtido através do método que lista os veículos.	Obrigatório
+BODY		
+{
+    "versao" : "string"
+}
+
+É possível utilizar qualquer um dos campos contido no parâmetro body do método inserir veículo, exceto os campos versao_nome
+Os campos versao_id e versao_nome estão disponíveis no momento somente para veículos do tipo carros
+O campo categoria é obrigatório caso informe os campos referentes a marca, modelo e/ou versão. Sem a categoria, os valores para marca, modelo e versão não podem ser encontrados.
+O campo atualizar_filhos é opcional e, quando enviado como true, replica a alteração nos veículos filhos (função "Pais e filhos" do sistema AutoGestor). Valores aceitos: true, 1, "1" ou "true". Com qualquer outro valor, os veículos filhos não são alterados. Quando o campo não é enviado, vale a configuração do Dealer no sistema AutoGestor (Administrador > Configurações > Veículos pais e filhos (API)), que por padrão não replica. O Dealer também pode definir que essa configuração sobrescreve o campo atualizar_filhos: nesse caso o campo é ignorado e vale sempre a configuração. A replicação não é imediata: é processada em segundo plano e pode levar alguns minutos.
+O campo atualizar_portais é opcional e, quando enviado como true, envia a alteração para os portais com integração em tempo real. Valores aceitos: true, 1, "1" ou "true".
+Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/{veiculo}
+-X PATCH
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+-d {"versao":"string"}
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/{veiculo}' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'PATCH' ,
+        CURLOPT_POSTFIELDS => '{"versao" : "string"}' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Excluir Veículo
+
+Exclui um veículo no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+DELETE	https://agintegracao.com/api/v1/veiculos/{veiculo}
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	{veiculo}	(int) Identificação do Veículo
+Obtido através do método que lista os veículos.	Obrigatório
+URL	?atualizar_filhos=true	(boolean) Replicar nos veículos filhos
+O campo atualizar_filhos é opcional e, quando enviado como true, replica a alteração nos veículos filhos (função "Pais e filhos" do sistema AutoGestor). Valores aceitos: true, 1, "1" ou "true". Com qualquer outro valor, os veículos filhos não são alterados. Quando o campo não é enviado, vale a configuração do Dealer no sistema AutoGestor (Administrador > Configurações > Veículos pais e filhos (API)), que por padrão não replica. O Dealer também pode definir que essa configuração sobrescreve o campo atualizar_filhos: nesse caso o campo é ignorado e vale sempre a configuração. A replicação não é imediata: é processada em segundo plano e pode levar alguns minutos.	Opcional
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/{veiculo}
+-X DELETE
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/{veiculo}' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'DELETE' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+Fotos
+Fotos (lista)
+Fotos códigos (lista)
+Inserir Foto
+Excluir Foto(s)
+ 
+
+ 
+
+Fotos (lista)
+
+Obtém as fotos de um veículo no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/{veiculo}/fotos
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	{veiculo}	(int) Identificação do Veículo
+Obtido através do método que lista os veículos.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "fotos" : [
+        {
+            "foto" : int,
+            "ordem" : int,
+            "base64" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/{veiculo}/fotos
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/{veiculo}/fotos' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Fotos códigos (lista)
+
+Obtém os códigos das fotos de um veículo no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/{veiculo}/fotos/codigos
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	{veiculo}	(int) Identificação do Veículo
+Obtido através do método que lista os veículos.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "fotos" : [int, int, int, ...]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/{veiculo}/fotos/codigos
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/{veiculo}/fotos/codigos' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Inserir Foto
+
+Cadastra uma foto em um veículo no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+POST	https://agintegracao.com/api/v1/veiculos/{veiculo}/fotos
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+BODY		
+{
+    "ordem" : int ,
+    "base64" : "string" ,
+    "atualizar_filhos" : boolean ,
+    "atualizar_portais" : boolean
+}
+
+As medidas são: Máximo de 850 x 637, Mínimo de 760 x 570. Observação: Unidade de medida é pixel.
+O campo ordem indica a ordem de exibição da foto, e inicia em "0" (Zero).
+Caso nenhuma das fotos possua o campo ordem = 0 a primeira foto que foi enviada será definida como capa, lembrando que capa: é a foto que aparece na lista de veículos do sistema AutoGestor e não influencia na ordem em que as fotos serão enviadas aos sites de classificados de veículos.
+O campo base64 refere-se ao conteúdo de um arquivo de imagem codificado com o MIME base64:
+https://en.wikipedia.org/wiki/Base64
+Base64 em PHP
+Base64 em Python
+Base64 em C#
+Base64 em Android
+Base64 em Objective-C
+Base64 em Java
+O campo atualizar_filhos é opcional e, quando enviado como true, replica a alteração nos veículos filhos (função "Pais e filhos" do sistema AutoGestor). Valores aceitos: true, 1, "1" ou "true". Com qualquer outro valor, os veículos filhos não são alterados. Quando o campo não é enviado, vale a configuração do Dealer no sistema AutoGestor (Administrador > Configurações > Veículos pais e filhos (API)), que por padrão não replica. O Dealer também pode definir que essa configuração sobrescreve o campo atualizar_filhos: nesse caso o campo é ignorado e vale sempre a configuração. A replicação não é imediata: é processada em segundo plano e pode levar alguns minutos.
+O campo atualizar_portais é opcional e, quando enviado como true, envia a alteração das fotos para os portais com integração em tempo real. Valores aceitos: true, 1, "1" ou "true".
+Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+201	
+{
+    "status" : true ,
+    "foto" : int
+}
+
+O campo foto contém o código da foto recém cadastrada no sistema AutoGestor. Você precisa armazenar este código caso queira posteriormente excluir a foto isoladamente.
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos
+-X POST
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+-d {"ordem":int,"base64":"string"}
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'POST' ,
+        CURLOPT_POSTFIELDS => '{"ordem" : int,"base64" : "string"}' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Excluir Foto
+
+Exclui uma ou todas as fotos de um veículo no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+DELETE	https://agintegracao.com/api/v1/veiculos/{veiculo}/fotos/[{foto}]
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	{veiculo}	(int) Identificação do Veículo
+Obtido através do método que lista os veículos.	Obrigatório
+URL	[{foto}]	(int) Identificação da Foto
+Obtido através do método que lista as fotos de um veículo.	Opcional
+URL	?atualizar_filhos=true	(boolean) Replicar nos veículos filhos
+O campo atualizar_filhos é opcional e, quando enviado como true, replica a alteração nos veículos filhos (função "Pais e filhos" do sistema AutoGestor). Valores aceitos: true, 1, "1" ou "true". Com qualquer outro valor, os veículos filhos não são alterados. Quando o campo não é enviado, vale a configuração do Dealer no sistema AutoGestor (Administrador > Configurações > Veículos pais e filhos (API)), que por padrão não replica. O Dealer também pode definir que essa configuração sobrescreve o campo atualizar_filhos: nesse caso o campo é ignorado e vale sempre a configuração. A replicação não é imediata: é processada em segundo plano e pode levar alguns minutos.	Opcional
+URL	?atualizar_portais=true	(boolean) Enviar aos portais
+O campo atualizar_portais é opcional e, quando enviado como true, envia a alteração das fotos para os portais com integração em tempo real. Valores aceitos: true, 1, "1" ou "true".	Opcional
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "capa" : int
+}
+
+O campo capa contém o código da primeira foto na ordem de exibição caso ainda reste ao menos uma foto no veículo.
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/{veiculo}/fotos/[{foto}]
+-X DELETE
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/{veiculo}/fotos/[{foto}]' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'DELETE' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+Pré-Venda
+Registrar pré-venda
+Cancelar pré-venda
+ 
+
+ 
+
+Registrar pré-venda
+
+Registra uma pré-venda em um veículo no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+POST	https://agintegracao.com/api/v1/veiculos/{veiculo}/pre-venda
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+BODY		
+{
+    "remover_anuncios" : boolean ,
+    "usuario_codigo" : int ,
+    "cliente_codigo" : int
+}
+
+O campo remover_anuncios indica se o Autogestor deve remover ou manter o veículo anunciado nos portais.
+true => Sim, remover;
+false => Não remover.
+O campo usuario_codigo refere-se ao código do usuário/vendedor responsável pelo registro da pré-venda. Se este campo for omitido, o sistema Autogestor ira vincular o usuário cujo login e senha estão sendo utilizados para consumir esta API.
+Para obter o código do usuário, caso deseje utilizar, é necessário acessar o sistema Autogestor e coletar a informação na lista de usuários em "Administrador" >> "Usuários".
+O campo cliente_codigo refere-se ao código do cliente que está reservando o veículo. Se este campo for omitido, o sistema Autogestor ira vincular o primeiro cliente cadastrado no Autogestor ao registro da pré-venda.
+Para obter o código do cliente, caso deseje utilizar, é necessário acessar o sistema Autogestor e coletar a informação na lista de clientes em "Administrador" >> "Clientes".
+Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+201	
+{
+    "status" : true
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/{veiculo}/pre-venda
+-X POST
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+-d {"remover_anuncios":boolean,"usuario_codigo":int,"cliente_codigo":int}
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/{veiculo}/pre-venda' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'POST' ,
+        CURLOPT_POSTFIELDS => '{"remover_anuncios" : boolean, "usuario_codigo" : int, "cliente_codigo" : int}' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Cancelar pré-venda
+
+Cancela uma pré-venda em um veículo no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+DELETE	https://agintegracao.com/api/v1/veiculos/{veiculo}/pre-venda
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+BODY		
+{
+    "usuario_codigo" : int
+}
+
+O campo usuario_codigo refere-se ao código do usuário/vendedor responsável pelo cancelamento da pré-venda. Se este campo for omitido, o sistema Autogestor ira vincular o usuário cujo login e senha estão sendo utilizados para consumir esta API.
+Para obter o código do usuário, caso deseje utilizar, é necessário acessar o sistema Autogestor e coletar a informação na lista de usuários em "Administrador" >> "Usuários".
+Opcional
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/{veiculo}/pre-venda
+-X DELETE
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+-d {"usuario_codigo":int}
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/{veiculo}/pre-venda' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'DELETE' ,
+        CURLOPT_POSTFIELDS => '{"usuario_codigo" : int}' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+Venda
+Registrar venda
+Estornar venda
+ 
+
+ 
+
+Registrar venda
+
+Registra uma venda de um veículo ativo no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+POST	https://agintegracao.com/api/v1/veiculos/{veiculo}/venda
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+BODY		
+{
+    "usuario_codigo" : int ,
+    "cliente_codigo" : int ,
+    "canal_codigo" : int ,
+    "metodo_pgto_codigo" : int ,
+    "data" : "string" ,
+    "preco" : "string" ,
+    "transferencia": {
+        "situacao_codigo": int ,
+        "metodo_pgto_codigo": int ,
+        "valor" : "string" ,
+        "data_pgto" : "string"
+    }
+}
+
+O campo usuario_codigo é de preenchimento obrigadtório. Para obter o código do(s) usuário(s) utilize o método usuarios
+O campo cliente_codigo é de preenchimento obrigadtório. Para obter o código do(s) clientes(s) utilize o método clientes
+O campo canal_codigo é de preenchimento obrigadtório. Para obter o código do(s) canais de atendimento utilize o método canais-de-venda
+O campo metodo_pgto_codigo é de preenchimento obrigadtório. Para obter o código do(s) método(s) de pagamento utilize o método metodos-de-pagamento
+O campo data é de preenchimento obrigadtório e deve estar no formato brasileiro (dd/mm/YYYY). Esta é a data em que o veículo foi vendido
+O campo preco é de preenchimento obrigadtório e deve estar no formato brasileiro (9.999,99). Esta é o valor total da venda.
+O campo situacao_codigo da transferencia é de preenchimento obrigadtório. Para obter o código da(s) situações de transferência utilize o método situacoes-de-transferencia
+O campo metodo_pgto_codigo da transferencia é de preenchimento obrigadtório somente se o campo situacao_codigo for igual a 2. Para obter o código da(s) situações de transferência utilize o método metodos-de-pagamento
+O campo valor da transferencia é de preenchimento obrigadtório somente se o campo situacao_codigo for igual a 2 e deve estar no formato brasileiro (9.999,99).
+O campo data_pgto da transferencia é de preenchimento obrigadtório somente se o campo situacao_codigo for igual a 2 e deve estar no formato brasileiro (dd/mm/YYYY).
+Caso o campo situacao_codigo da transferencia seja diferente de 2 você poderá, informar o valor null para os campos metodo_pgto_codigo, valor e data_pgto da transferencia.
+Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+201	
+{
+    "status" : true
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/{veiculo}/venda
+-X POST
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+-d {"usuario_codigo" : int ,"cliente_codigo" : int ,"canal_codigo" : int ,"metodo_pgto_codigo" : int ,"data" : "string" ,"preco" : "string" ,"transferencia": {"situacao_codigo": int ,"metodo_pgto_codigo": int ,"valor" : "string" ,"data_pgto" : "string"}}
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/{veiculo}/venda' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'POST' ,
+        CURLOPT_POSTFIELDS => '{"usuario_codigo" : int ,"cliente_codigo" : int ,"canal_codigo" : int ,"metodo_pgto_codigo" : int ,"data" : "string" ,"preco" : "string" ,"transferencia": {"situacao_codigo": int ,"metodo_pgto_codigo": int ,"valor" : "string" ,"data_pgto" : "string"}}' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Estornar venda
+
+Estorna uma venda em um veículo vendido no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+DELETE	https://agintegracao.com/api/v1/veiculos/{veiculo}/venda
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+BODY		
+{
+    "usuario_codigo" : int
+}
+
+O campo usuario_codigo refere-se ao código do usuário/vendedor responsável pelo estorno da venda.
+Para obter o código do usuário, é necessário acessar o sistema Autogestor e coletar a informação na lista de usuários em "Administrador" >> "Usuários".
+Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/{veiculo}/venda
+-X DELETE
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+-d {"usuario_codigo":int}
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/{veiculo}/venda' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'DELETE' ,
+        CURLOPT_POSTFIELDS => '{"usuario_codigo" : int}' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+Usuários
+Listar usuários
+ 
+
+ 
+
+Listar usuários
+
+Lista os usuários ativos no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/usuarios
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "usuarios" : [
+        {
+            "codigo" : int,
+            "nome" : "string",
+            "tipo" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/usuarios
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/usuarios' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+Clientes
+Listar clientes
+ 
+
+ 
+
+Listar clientes
+
+Lista os clientes ativos no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/clientes
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "clientes" : [
+        {
+            "codigo" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/clientes
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/clientes' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+Canais de venda
+Listar canais de venda
+ 
+
+ 
+
+Listar canais de venda
+
+Lista os canais de venda ativos no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/canais-de-venda
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "canais_de_venda" : [
+        {
+            "codigo" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/canais-de-venda
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/canais-de-venda' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+Métodos de pagamento
+Listar métodos de pagamento
+ 
+
+ 
+
+Listar métodos de pagamento
+
+Lista os métodos de pagamento ativos no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/metodos-de-pagamento
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "metodos_de_pagamento" : [
+        {
+            "codigo" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/metodos-de-pagamento
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/metodos-de-pagamento' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+Situações de transferência
+Listar situações de transferência
+ 
+
+ 
+
+Listar situações de transferência
+
+Lista os situações de transferência ativas no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/situacoes-de-transferencia
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "situacoes_de_transferencia" : [
+        {
+            "codigo" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/situacoes-de-transferencia
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/situacoes-de-transferencia' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+Atributos
+Categorias
+Marcas
+Modelos
+Versões
+Combustíveis
+Câmbios
+Acessórios
+Carrocerias
+Estado de conservação
+Tipos de motores
+Tipos de refrigeração
+Tipos de alimentação
+Tipos de partidas
+Sistemas de freio
+Cores
+ 
+
+ 
+
+Categorias (lista)
+
+Obtém as categorias existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/categorias
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "categorias" : [
+        {
+            "categoria" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/categorias
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/categorias' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Marcas (lista)
+
+Obtém as marcas existentes no sistema AutoGestor com base na categoria informada.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/marcas/{categoria}
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	{categoria}	(int) Identificação da Categoria
+Obtido através do método que lista as categorias.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "marcas" : [
+        {
+            
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/marcas/{categoria}
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/marcas/{categoria}' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Modelos (lista)
+
+Obtém os modelos existentes no sistema AutoGestor com base na marca informada.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/modelos/{categoria}/{marca}
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	{categoria}	(int) Identificação da Categoria
+Obtido através do método que lista as categorias.	Obrigatório
+URL	{marca}	(int) Identificação da Marca
+Obtido através do método que lista as marcas.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "modelos" : [
+        {
+            "modelo" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/modelos/{categoria}/{marca}
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/modelos/{categoria}/{marca}' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Versões (lista)
+
+Obtém as versões existentes no sistema AutoGestor com base no modelo informada.
+Disponível somente para categoria carros
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/versoes/{categoria}/{modelo}/{ano_modelo}
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+URL	{categoria}	(int) Identificação da Categoria
+Obtido através do método que lista as categorias.	Obrigatório
+URL	{modelo}	(int) Identificação de Modelo
+Obtido através do método que lista as modelos.	Obrigatório
+URL	{ano_modelo}	(int) Ano modelo aceito pela versão, caso não tenha definido, ira obter todas as versões independente do ano.
+Quando inserir/editar um veículo será considerado se o ano modelo informado estiver correto de acordo com a versão.	Opcional
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "versoes" : [
+        {
+            "versao_id" : int,
+            "nome" : "string",
+            "anos_aceitos" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/versoes/{categoria}/{modelo}/{ano_modelo}
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/versoes/{categoria}/{modelo}/{ano_modelo}' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Combustíveis (lista)
+
+Obtém os tipos de combustível existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/combustiveis
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "combustiveis" : [ "string", "string", ... ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/combustiveis
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/combustiveis' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Câmbios (lista)
+
+Obtém os tipos de câmbio existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/cambios
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "cambios" : [
+        {
+            "cambio" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/cambios
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/cambios' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Acessórios (lista)
+
+Obtém os acessórios existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/acessorios
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "acessorios" : [
+        {
+            "acessorio" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/acessorios
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/acessorios' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Carrocerias (lista)
+
+Obtém as carrocerias existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/carrocerias
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "carrocerias" : [
+        {
+            "carroceria" : int,
+            "nome" : "string",
+            "categoria" : int
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/carrocerias
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/carrocerias' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Estado de conservação (lista)
+
+Obtém os estados de conservação existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/conservacao
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "conservacao" : [
+        {
+            "conservacao" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/conservacao
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/conservacao' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Tipos de motores (lista)
+
+Obtém os tipos de motor existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/motores
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "motores" : [
+        {
+            "motor" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/motores
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/motores' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Tipo de refrigeração (lista)
+
+Obtém os tipos de refrigeração existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/refrigeracao
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "refrigeracao" : [
+        {
+            "refrigeracao" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/refrigeracao
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/refrigeracao' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Tipo de alimentação (lista)
+
+Obtém os tipos de alimentação existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/alimentacao
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "alimentacao" : [
+        {
+            "alimentacao" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/alimentacao
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/alimentacao' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Tipo de partida (lista)
+
+Obtém os tipos de partida existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/partidas
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "partidas" : [
+        {
+            "partida" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/partidas
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/partidas' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Sistemas de freio (lista)
+
+Obtém os sistemas de freio existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/freios
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "freios" : [
+        {
+            "freio" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/freios
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/freios' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+ 
+
+ 
+
+ 
+
+Cores (lista)
+
+Obtém as cores existentes no sistema AutoGestor.
+ 
+
+Requisiçao
+Método	URL
+GET	https://agintegracao.com/api/v1/veiculos/atributos/cores
+ 
+
+Parâmetros
+Tipo	Nome	Valor	Condição
+HEAD	X-AutoGestor-Token	(string) Token
+Obtido através do método de autenticação.	Obrigatório
+HEAD	X-AutoGestor-Cliente	(int) Identificação do Cliente na API.
+Cliente deve acessar o sistema AutoGestor para obter este código.	Obrigatório
+ 
+
+Retorno
+Código HTTP	Conteúdo
+200	
+{
+    "status" : true ,
+    "cores" : [
+        {
+            "cor" : int,
+            "nome" : "string"
+        } ,
+        ...
+        ...
+    ]
+}
+400
+401
+404
+405
+500	
+{
+    "status" : false ,
+    "erro" : "string"
+}
+ 
+
+Exemplo
+Bash	PHP
+curl https://agintegracao.com/api/v1/veiculos/atributos/cores
+-X GET
+-H 'X-AutoGestor-Token: string'
+-H 'X-AutoGestor-Cliente: int'
+$ch = curl_init( 'https://agintegracao.com/api/v1/veiculos/atributos/cores' );
+curl_setopt_array(
+    $ch ,
+    array(
+        CURLOPT_CUSTOMREQUEST => 'GET' ,
+        CURLOPT_HTTPHEADER => array(
+            'X-AutoGestor-Token: string' ,
+            'X-AutoGestor-Cliente: int' ,
+        ) ,
+    )
+);
+curl_exec( $ch );
+CHANGELOG - Registro de alterações
+API 1.0.6 02-12-2026
+Novo campo:
+Atualizar portais (boolean, opcional) - envia as alterações do veículo e das fotos para os portais com integração em tempo real
+API 1.0.5 27-11-2026
+Novo campo:
+Atualizar filhos (boolean, opcional) - replica nos veículos filhos as alterações, exclusões e fotos do veículo pai
+API 1.0.4 28-08-2026
+Novos campos:
+Identificadores das fotos no retorno de "Veículo (detalhes)"
+API 1.0.3 30-03-2023
+Novos métodos:
+Registro de venda
+Listar usuários
+Listar clientes
+Listar canais de venda
+Listar métodos de pagamento
+Listar situações de transfeência
+API 1.0.2 11-06-2021
+Novo método:
+Cores (Atributos)
+API 1.0.1 16-10-2017
+Novos campos:
+Valor de entrada (double, opcional)
+Valor da parcela (double, opcional)
+Número de parcelas (int, opcional)
