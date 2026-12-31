@@ -21,8 +21,7 @@ interface LoginViewProps {
   brandColor?: string;
   logoUrl?: string;
   onSignIn: () => Promise<void>;
-  onEmailSignIn: (email: string, password: string) => Promise<void>;
-  onEmailSignUp: (email: string, password: string) => Promise<void>;
+  onEmailAccess: (email: string, password: string) => Promise<void>;
   onPasswordReset: (email: string) => Promise<boolean>;
   errorMessage?: string;
   onClearError?: () => void;
@@ -316,8 +315,7 @@ export function LoginView({
   brandName = 'Venda Veículo',
   logoUrl,
   onSignIn,
-  onEmailSignIn,
-  onEmailSignUp,
+  onEmailAccess,
   onPasswordReset,
   errorMessage,
   onClearError,
@@ -1272,8 +1270,7 @@ export function LoginView({
         brandName={brandName}
         onClose={() => setAuthModalOpen(false)}
         onGoogleSignIn={onSignIn}
-        onEmailSignIn={onEmailSignIn}
-        onEmailSignUp={onEmailSignUp}
+        onEmailAccess={onEmailAccess}
         onPasswordReset={onPasswordReset}
         errorMessage={errorMessage}
         onClearError={onClearError}

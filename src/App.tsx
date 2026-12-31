@@ -780,70 +780,87 @@ function CrmWorkspace() {
     }
   };
 
-  const handleEmailSignIn = async (email: string, password: string) => {
+  const handleEmailAccess = async (email: string, password: string) => {
     setAuthError('');
+    const cleanEmail = email.trim().toLowerCase();
     try {
-      const cred = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
       if (!cred.user.emailVerified) {
         setVerificationNotice(
           'Confirme o link enviado para o seu e-mail antes de acessar o painel.'
         );
       }
+      return;
     } catch (err: unknown) {
       const code = getAuthErrorCode(err);
-      console.error('Email sign-in error:', code, err);
-      if (
-        code === 'auth/invalid-credential' ||
-        code === 'auth/user-not-found' ||
-        code === 'auth/wrong-password'
-      ) {
-        setAuthError('E-mail ou senha inválidos. Verifique os dados e tente novamente.');
-      } else if (code === 'auth/invalid-email') {
+      if (code === 'auth/invalid-email') {
         setAuthError('Informe um endereço de e-mail válido.');
-      } else if (code === 'auth/too-many-requests') {
+        return;
+      }
+      if (code === 'auth/too-many-requests') {
         setAuthError(
           'Muitas tentativas seguidas. Aguarde alguns minutos ou use "Esqueci minha senha".'
         );
-      } else if (code === 'auth/operation-not-allowed') {
+        return;
+      }
+      if (code === 'auth/operation-not-allowed') {
         setAuthError(
           'O acesso por e-mail e senha ainda não foi ativado no painel do Firebase Authentication.'
         );
-      } else if (code === 'auth/network-request-failed') {
+        return;
+      }
+      if (code === 'auth/network-request-failed') {
         setAuthError('Falha de rede ao conectar. Verifique sua conexão e tente novamente.');
-      } else {
+        return;
+      }
+      if (
+        code !== 'auth/invalid-credential' &&
+        code !== 'auth/user-not-found'
+      ) {
+        if (code === 'auth/wrong-password') {
+          setAuthError('E-mail ou senha inválidos. Se já acessa com Google, use "Continuar com Google".');
+          return;
+        }
+        console.error('Email sign-in error:', code, err);
         setAuthError('Não foi possível entrar agora. Tente novamente em instantes.');
+        return;
       }
     }
-  };
 
-  const handleEmailSignUp = async (email: string, password: string) => {
-    setAuthError('');
+    // Account not signed in — attempt automatic first-access creation if password meets minimum length
+    if (password.length < 8) {
+      setAuthError(
+        'E-mail ou senha inválidos. Se for seu primeiro acesso, use uma senha com pelo menos 8 caracteres.'
+      );
+      return;
+    }
+
     try {
-      const cred = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
       await sendEmailVerification(cred.user);
       setVerificationCooldown(60);
       setVerificationNotice(
-        'Enviamos um link de confirmação para o seu e-mail. Abra sua caixa de entrada (e confira o spam).'
+        'Primeiro acesso criado! Enviamos um link de confirmação para o seu e-mail. Confira a caixa de entrada e o spam.'
       );
-    } catch (err: unknown) {
-      const code = getAuthErrorCode(err);
-      console.error('Email sign-up error:', code, err);
-      if (code === 'auth/email-already-in-use') {
+    } catch (createErr: unknown) {
+      const createCode = getAuthErrorCode(createErr);
+      if (createCode === 'auth/email-already-in-use') {
         setAuthError(
-          'Este e-mail já possui uma senha cadastrada. Use a aba "Já tenho senha" ou clique em "Esqueci minha senha".'
+          'E-mail ou senha inválidos. Se já costuma acessar com Google, clique em "Continuar com Google".'
         );
-      } else if (code === 'auth/weak-password') {
-        setAuthError('Escolha uma senha mais forte (mínimo de 8 caracteres).');
-      } else if (code === 'auth/invalid-email') {
-        setAuthError('Informe um endereço de e-mail válido.');
-      } else if (code === 'auth/operation-not-allowed') {
+      } else if (createCode === 'auth/weak-password') {
+        setAuthError(
+          'E-mail ou senha inválidos. No primeiro acesso, use uma senha com pelo menos 8 caracteres.'
+        );
+      } else if (createCode === 'auth/too-many-requests') {
+        setAuthError('Muitas solicitações seguidas. Aguarde alguns minutos e tente novamente.');
+      } else if (createCode === 'auth/operation-not-allowed') {
         setAuthError(
           'O acesso por e-mail e senha ainda não foi ativado no painel do Firebase Authentication.'
         );
-      } else if (code === 'auth/too-many-requests') {
-        setAuthError('Muitas solicitações seguidas. Aguarde alguns minutos e tente novamente.');
       } else {
-        setAuthError('Não foi possível concluir o primeiro acesso agora. Tente novamente.');
+        console.error('Email auto sign-up error:', createCode, createErr);
+        setAuthError('Não foi possível entrar agora. Tente novamente em instantes.');
       }
     }
   };
@@ -2069,8 +2086,7 @@ function CrmWorkspace() {
         brandName="Venda Veículo"
         brandColor="#047857"
         onSignIn={handleSignIn}
-        onEmailSignIn={handleEmailSignIn}
-        onEmailSignUp={handleEmailSignUp}
+        onEmailAccess={handleEmailAccess}
         onPasswordReset={handlePasswordReset}
         errorMessage={authError}
         onClearError={() => setAuthError('')}
