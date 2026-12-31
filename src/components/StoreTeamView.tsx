@@ -24,7 +24,7 @@ interface StoreTeamViewProps {
     phone: string;
     specialty: SellerSpecialty;
     workHours: string;
-  }) => Promise<void>;
+  }) => Promise<{ ok: boolean; error?: string }>;
   onUpdateSeller: (
     sellerId: string,
     data: {
@@ -35,7 +35,7 @@ interface StoreTeamViewProps {
       specialty: SellerSpecialty;
       workHours: string;
     }
-  ) => Promise<void>;
+  ) => Promise<{ ok: boolean; error?: string }>;
   onToggleSeller: (sellerId: string, active: boolean) => Promise<void>;
   onDeleteSeller: (sellerId: string) => Promise<void>;
 }
@@ -136,12 +136,14 @@ export function StoreTeamView({
         specialty,
         workHours: workHours.trim().slice(0, 100),
       };
-      if (editingId) {
-        await onUpdateSeller(editingId, payload);
+      const result = editingId
+        ? await onUpdateSeller(editingId, payload)
+        : await onAddSeller(payload);
+      if (result.ok) {
+        resetForm();
       } else {
-        await onAddSeller(payload);
+        setError(result.error || 'Não foi possível salvar os dados no banco.');
       }
-      resetForm();
     } finally {
       setSaving(false);
     }

@@ -80,7 +80,7 @@ interface AdminPortalViewProps {
     phone: string;
     specialty: SellerSpecialty;
     workHours: string;
-  }) => Promise<void>;
+  }) => Promise<{ ok: boolean; error?: string }>;
   onUpdateSeller: (
     sellerId: string,
     data: {
@@ -92,7 +92,7 @@ interface AdminPortalViewProps {
       specialty: SellerSpecialty;
       workHours: string;
     }
-  ) => Promise<void>;
+  ) => Promise<{ ok: boolean; error?: string }>;
   onToggleSeller: (sellerId: string, active: boolean) => Promise<void>;
   onDeleteSeller: (sellerId: string) => Promise<void>;
   onAddChannel: (data: {
@@ -837,10 +837,12 @@ export function AdminPortalView({
                   specialty: memberSpecialty,
                   workHours: memberHours.trim().slice(0, 100),
                 };
-                if (editingMemberId) {
-                  await onUpdateSeller(editingMemberId, payload);
-                } else {
-                  await onAddSeller(payload);
+                const result = editingMemberId
+                  ? await onUpdateSeller(editingMemberId, payload)
+                  : await onAddSeller(payload);
+                if (!result.ok) {
+                  setMemberError(result.error || 'Não foi possível salvar os dados no banco.');
+                  return;
                 }
                 setEditingMemberId(null);
                 setMemberName('');

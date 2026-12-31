@@ -10,6 +10,7 @@ import {
   Menu,
   MessageSquare,
   Plus,
+  RefreshCw,
   ShieldAlert,
   Users,
   X,
@@ -26,6 +27,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   increment,
   limit,
@@ -135,6 +137,9 @@ function CrmWorkspace() {
   const [dealershipsLoaded, setDealershipsLoaded] = useState(false);
   const [sellersLoaded, setSellersLoaded] = useState(false);
   const [accessChecked, setAccessChecked] = useState(false);
+  const [accessStatus, setAccessStatus] = useState<'checking' | 'active' | 'not_found' | 'paused' | 'error'>('checking');
+  const [accessErrorCode, setAccessErrorCode] = useState('');
+  const [recheckingAccess, setRecheckingAccess] = useState(false);
   const [memberAccess, setMemberAccess] = useState<AccessDirectoryEntry | null>(null);
   const syncedCollaboratorsRef = useRef(false);
 
@@ -188,39 +193,99 @@ function CrmWorkspace() {
   useEffect(() => {
     if (!authReady || !user) {
       setMemberAccess(null);
+      setAccessStatus('checking');
+      setAccessErrorCode('');
       setAccessChecked(false);
       return;
     }
     if (isMasterAdmin) {
       setMemberAccess(null);
+      setAccessStatus('active');
+      setAccessErrorCode('');
       setAccessChecked(true);
       return;
     }
     const cleanEmail = normalizeAccessEmail(user.email);
     if (!isValidAccessEmail(cleanEmail)) {
       setMemberAccess(null);
+      setAccessStatus('not_found');
+      setAccessErrorCode('');
       setAccessChecked(true);
       return;
     }
     setAccessChecked(false);
+    setAccessStatus('checking');
+    setAccessErrorCode('');
     const unsub = onSnapshot(
       doc(db, 'accessDirectory', cleanEmail),
       (snap) => {
         if (snap.exists()) {
           const data = snap.data() as AccessDirectoryEntry;
-          setMemberAccess(data.active ? data : null);
+          if (data.active) {
+            setMemberAccess(data);
+            setAccessStatus('active');
+          } else {
+            setMemberAccess(null);
+            setAccessStatus('paused');
+          }
         } else {
           setMemberAccess(null);
+          setAccessStatus('not_found');
         }
+        setAccessErrorCode('');
         setAccessChecked(true);
       },
-      () => {
+      (err) => {
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as { code?: unknown }).code || 'erro')
+            : 'erro';
+        console.error('Erro ao consultar accessDirectory:', code, err);
         setMemberAccess(null);
+        setAccessStatus('error');
+        setAccessErrorCode(code);
         setAccessChecked(true);
       }
     );
     return unsub;
   }, [authReady, user?.uid, user?.email, isMasterAdmin]);
+
+  const handleRecheckAccess = async () => {
+    if (!user || isMasterAdmin) return;
+    const cleanEmail = normalizeAccessEmail(user.email);
+    if (!isValidAccessEmail(cleanEmail)) return;
+    setRecheckingAccess(true);
+    try {
+      const snap = await getDocFromServer(doc(db, 'accessDirectory', cleanEmail));
+      if (snap.exists()) {
+        const data = snap.data() as AccessDirectoryEntry;
+        if (data.active) {
+          setMemberAccess(data);
+          setAccessStatus('active');
+          setAccessErrorCode('');
+        } else {
+          setMemberAccess(null);
+          setAccessStatus('paused');
+          setAccessErrorCode('');
+        }
+      } else {
+        setMemberAccess(null);
+        setAccessStatus('not_found');
+        setAccessErrorCode('');
+      }
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || 'erro')
+          : 'erro';
+      console.error('Erro ao reconsultar accessDirectory no servidor:', code, err);
+      setMemberAccess(null);
+      setAccessStatus('error');
+      setAccessErrorCode(code);
+    } finally {
+      setRecheckingAccess(false);
+    }
+  };
 
   // Bootstrap user profile and settings (only for Master Admins or active collaborators)
   useEffect(() => {
@@ -232,11 +297,9 @@ function CrmWorkspace() {
       try {
         const userRef = doc(db, 'users', uid);
         const userSnap = await getDoc(userRef);
-        const targetRole = isMasterAdmin
-          ? 'admin'
-          : isCoordinator
-            ? 'coordinator'
-            : 'seller';
+        // Firestore rules enforce role == 'seller' for non-master bootstrap;
+        // store RBAC roles (coordenador/gerente/vendedor) live strictly in accessDirectory.
+        const targetRole = isMasterAdmin ? 'admin' : 'seller';
         if (!userSnap.exists()) {
           await setDoc(userRef, {
             uid,
@@ -1015,17 +1078,37 @@ function CrmWorkspace() {
     phone: string;
     specialty: SellerSpecialty;
     workHours: string;
-  }) => {
-    if (!user || !canManageStoreTeam) return;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (!user || !canManageStoreTeam) {
+      return { ok: false, error: 'Sem permissão para cadastrar colaboradores.' };
+    }
     const targetDealerId = isMasterAdmin ? data.dealershipId : memberDealershipId;
     const targetRole: MemberRole = isMasterAdmin ? data.memberRole : 'vendedor';
-    if (!targetDealerId) return;
+    if (!targetDealerId) {
+      return { ok: false, error: 'Selecione uma concessionária antes de cadastrar.' };
+    }
     const cleanName = data.name.trim().slice(0, 100);
-    if (!cleanName) return;
+    if (!cleanName) {
+      return { ok: false, error: 'Informe o nome completo.' };
+    }
     const cleanEmail = normalizeAccessEmail(data.email).slice(0, 200);
     if (cleanEmail && !isValidAccessEmail(cleanEmail)) {
-      showToast('Informe um e-mail válido.');
-      return;
+      const msg = 'Informe um e-mail válido.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
+    if (isMasterAdminEmail(cleanEmail)) {
+      const msg = 'Este e-mail já pertence à administração geral do sistema.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
+    if (
+      cleanEmail &&
+      sellers.some((s) => normalizeAccessEmail(s.email) === cleanEmail)
+    ) {
+      const msg = 'Já existe um colaborador cadastrado com este e-mail.';
+      showToast(msg);
+      return { ok: false, error: msg };
     }
     try {
       const sellerRef = doc(collection(db, 'sellers'));
@@ -1062,8 +1145,18 @@ function CrmWorkspace() {
       }
       await batch.commit();
       showToast(`${cleanName} cadastrado na equipe e sincronizado no banco da loja.`);
+      return { ok: true };
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, 'sellers');
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      console.error('Erro ao cadastrar colaborador:', code, err);
+      const msg = code
+        ? `Não foi possível salvar no banco (${code}).`
+        : 'Não foi possível salvar o colaborador no banco. Tente novamente.';
+      showToast(msg);
+      return { ok: false, error: msg };
     }
   };
 
@@ -1078,42 +1171,51 @@ function CrmWorkspace() {
       specialty: SellerSpecialty;
       workHours: string;
     }
-  ) => {
-    if (!user || !canManageStoreTeam) return;
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!user || !canManageStoreTeam) {
+      return { ok: false, error: 'Sem permissão para editar colaboradores.' };
+    }
     const target = sellers.find((s) => s.id === sellerId);
-    if (!target) return;
+    if (!target) {
+      return { ok: false, error: 'Colaborador não encontrado. Atualize a página.' };
+    }
 
     const currentRole: MemberRole = target.memberRole || 'vendedor';
     const currentDealerId = target.dealershipId || '';
 
     if (!isMasterAdmin) {
       if (currentDealerId !== memberDealershipId || currentRole !== 'vendedor') {
-        showToast('Gerentes só podem editar vendedores da própria loja.');
-        return;
+        const msg = 'Gerentes só podem editar vendedores da própria loja.';
+        showToast(msg);
+        return { ok: false, error: msg };
       }
     }
 
     const cleanName = data.name.trim().slice(0, 100);
     if (!cleanName) {
-      showToast('Informe o nome do colaborador.');
-      return;
+      const msg = 'Informe o nome do colaborador.';
+      showToast(msg);
+      return { ok: false, error: msg };
     }
 
     const cleanEmail = normalizeAccessEmail(data.email).slice(0, 200);
     if (cleanEmail && !isValidAccessEmail(cleanEmail)) {
-      showToast('Informe um e-mail válido.');
-      return;
+      const msg = 'Informe um e-mail válido.';
+      showToast(msg);
+      return { ok: false, error: msg };
     }
     if (isMasterAdminEmail(cleanEmail)) {
-      showToast('Este e-mail já pertence à administração geral do sistema.');
-      return;
+      const msg = 'Este e-mail já pertence à administração geral do sistema.';
+      showToast(msg);
+      return { ok: false, error: msg };
     }
     if (
       cleanEmail &&
       sellers.some((s) => s.id !== sellerId && normalizeAccessEmail(s.email) === cleanEmail)
     ) {
-      showToast('Já existe outro colaborador cadastrado com este e-mail.');
-      return;
+      const msg = 'Já existe outro colaborador cadastrado com este e-mail.';
+      showToast(msg);
+      return { ok: false, error: msg };
     }
 
     const nextDealerId = isMasterAdmin ? data.dealershipId || currentDealerId : currentDealerId;
@@ -1188,7 +1290,11 @@ function CrmWorkspace() {
         isValidAccessEmail(oldEmail) &&
         !isMasterAdminEmail(oldEmail)
       ) {
-        batch.delete(doc(db, 'accessDirectory', oldEmail));
+        const oldAccessRef = doc(db, 'accessDirectory', oldEmail);
+        const oldAccessSnap = await getDoc(oldAccessRef);
+        if (oldAccessSnap.exists()) {
+          batch.delete(oldAccessRef);
+        }
       }
 
       if (nextDealerId && isValidAccessEmail(cleanEmail) && !isMasterAdminEmail(cleanEmail)) {
@@ -1204,9 +1310,19 @@ function CrmWorkspace() {
       }
 
       await batch.commit();
-      showToast(`Dados de ${cleanName} atualizados.`);
+      showToast(`Dados de ${cleanName} atualizados no banco de dados.`);
+      return { ok: true };
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `sellers/${sellerId}`);
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      console.error('Erro ao atualizar colaborador:', code, err);
+      const msg = code
+        ? `Não foi possível atualizar no banco (${code}).`
+        : 'Não foi possível atualizar o colaborador no banco. Tente novamente.';
+      showToast(msg);
+      return { ok: false, error: msg };
     }
   };
 
@@ -1801,22 +1917,56 @@ function CrmWorkspace() {
             <ShieldAlert className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="font-display text-xl font-bold text-[#0B1220]">Acesso aguardando liberação</h1>
+            <h1 className="font-display text-xl font-bold text-[#0B1220]">
+              {accessStatus === 'paused'
+                ? 'Acesso pausado'
+                : accessStatus === 'error'
+                  ? 'Não foi possível validar o acesso'
+                  : 'Acesso aguardando liberação'}
+            </h1>
             <p className="text-sm text-slate-600 leading-relaxed mt-2">
-              O e-mail <span className="font-medium text-[#0B1220] break-all">{user.email}</span> ainda não está vinculado a uma concessionária ativa ou está com o acesso pausado.
+              {accessStatus === 'paused' ? (
+                <>
+                  O e-mail <span className="font-medium text-[#0B1220] break-all">{user.email}</span> está cadastrado, mas o acesso está pausado no momento.
+                </>
+              ) : accessStatus === 'error' ? (
+                <>
+                  Houve uma falha ao consultar a liberação de <span className="font-medium text-[#0B1220] break-all">{user.email}</span> no banco de dados
+                  {accessErrorCode ? ` (${accessErrorCode})` : ''}.
+                </>
+              ) : (
+                <>
+                  O e-mail <span className="font-medium text-[#0B1220] break-all">{user.email}</span> ainda não está vinculado a uma concessionária ativa no banco de dados.
+                </>
+              )}
             </p>
             <p className="text-xs text-slate-500 leading-relaxed mt-2">
-              Peça ao gerente da sua loja ou ao administrador geral para cadastrar este e-mail na aba <span className="font-medium text-slate-700">Equipe</span>.
+              {accessStatus === 'paused'
+                ? 'Peça ao gerente da sua loja ou ao administrador geral para reativar seu acesso na aba Equipe.'
+                : accessStatus === 'error'
+                  ? 'Verifique sua conexão e tente novamente. Se persistir, avise o administrador geral.'
+                  : 'Confirme se o e-mail exato acima está salvo na aba Equipe pelo gerente da sua loja ou administrador geral.'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#0B1220] rounded-xl hover:bg-[#162138] transition-colors cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
-            Sair e trocar conta Google
-          </button>
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              disabled={recheckingAccess}
+              onClick={() => void handleRecheckAccess()}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#0B1220] bg-white border border-[#E4E7EC] rounded-xl hover:bg-[#F6F7F8] disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${recheckingAccess ? 'animate-spin' : ''}`} />
+              {recheckingAccess ? 'Consultando banco...' : 'Verificar acesso novamente'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#0B1220] rounded-xl hover:bg-[#162138] transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              Sair e trocar conta Google
+            </button>
+          </div>
         </div>
       </div>
     );
