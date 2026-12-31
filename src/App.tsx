@@ -1067,6 +1067,149 @@ function CrmWorkspace() {
     }
   };
 
+  const handleUpdateSeller = async (
+    sellerId: string,
+    data: {
+      dealershipId?: string;
+      name: string;
+      email: string;
+      memberRole?: MemberRole;
+      phone: string;
+      specialty: SellerSpecialty;
+      workHours: string;
+    }
+  ) => {
+    if (!user || !canManageStoreTeam) return;
+    const target = sellers.find((s) => s.id === sellerId);
+    if (!target) return;
+
+    const currentRole: MemberRole = target.memberRole || 'vendedor';
+    const currentDealerId = target.dealershipId || '';
+
+    if (!isMasterAdmin) {
+      if (currentDealerId !== memberDealershipId || currentRole !== 'vendedor') {
+        showToast('Gerentes só podem editar vendedores da própria loja.');
+        return;
+      }
+    }
+
+    const cleanName = data.name.trim().slice(0, 100);
+    if (!cleanName) {
+      showToast('Informe o nome do colaborador.');
+      return;
+    }
+
+    const cleanEmail = normalizeAccessEmail(data.email).slice(0, 200);
+    if (cleanEmail && !isValidAccessEmail(cleanEmail)) {
+      showToast('Informe um e-mail válido.');
+      return;
+    }
+    if (isMasterAdminEmail(cleanEmail)) {
+      showToast('Este e-mail já pertence à administração geral do sistema.');
+      return;
+    }
+    if (
+      cleanEmail &&
+      sellers.some((s) => s.id !== sellerId && normalizeAccessEmail(s.email) === cleanEmail)
+    ) {
+      showToast('Já existe outro colaborador cadastrado com este e-mail.');
+      return;
+    }
+
+    const nextDealerId = isMasterAdmin ? data.dealershipId || currentDealerId : currentDealerId;
+    const nextRole: MemberRole = isMasterAdmin ? data.memberRole || currentRole : 'vendedor';
+    const cleanPhone = data.phone.trim().slice(0, 30);
+    const cleanHours = data.workHours.trim().slice(0, 100);
+    const oldEmail = normalizeAccessEmail(target.email);
+
+    try {
+      const batch = writeBatch(db);
+      const sellerPatch = isMasterAdmin
+        ? {
+            dealershipId: nextDealerId,
+            name: cleanName,
+            email: cleanEmail,
+            memberRole: nextRole,
+            phone: cleanPhone,
+            specialty: data.specialty,
+            workHours: cleanHours,
+            updatedAt: serverTimestamp(),
+          }
+        : {
+            name: cleanName,
+            email: cleanEmail,
+            phone: cleanPhone,
+            specialty: data.specialty,
+            workHours: cleanHours,
+            updatedAt: serverTimestamp(),
+          };
+
+      batch.update(doc(db, 'sellers', sellerId), sellerPatch);
+
+      if (currentDealerId && nextDealerId && currentDealerId !== nextDealerId) {
+        batch.delete(doc(db, 'dealerships', currentDealerId, 'colaboradores', sellerId));
+      }
+
+      if (nextDealerId) {
+        const colRef = doc(db, 'dealerships', nextDealerId, 'colaboradores', sellerId);
+        const colSnap = await getDoc(colRef);
+        if (colSnap.exists()) {
+          batch.update(colRef, {
+            dealershipId: nextDealerId,
+            name: cleanName,
+            email: cleanEmail,
+            memberRole: nextRole,
+            phone: cleanPhone,
+            specialty: data.specialty,
+            workHours: cleanHours,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          batch.set(colRef, {
+            ownerId: target.ownerId || user.uid,
+            dealershipId: nextDealerId,
+            name: cleanName,
+            email: cleanEmail,
+            memberRole: nextRole,
+            phone: cleanPhone,
+            specialty: data.specialty,
+            workHours: cleanHours,
+            active: Boolean(target.active),
+            leadCount: target.leadCount || 0,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+
+      if (
+        oldEmail &&
+        oldEmail !== cleanEmail &&
+        isValidAccessEmail(oldEmail) &&
+        !isMasterAdminEmail(oldEmail)
+      ) {
+        batch.delete(doc(db, 'accessDirectory', oldEmail));
+      }
+
+      if (nextDealerId && isValidAccessEmail(cleanEmail) && !isMasterAdminEmail(cleanEmail)) {
+        batch.set(doc(db, 'accessDirectory', cleanEmail), {
+          email: cleanEmail,
+          sellerId,
+          dealershipId: nextDealerId,
+          memberRole: nextRole,
+          name: cleanName,
+          active: Boolean(target.active),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      await batch.commit();
+      showToast(`Dados de ${cleanName} atualizados.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `sellers/${sellerId}`);
+    }
+  };
+
   const handleToggleSeller = async (sellerId: string, active: boolean) => {
     if (!user || !canManageStoreTeam) return;
     const target = sellers.find((s) => s.id === sellerId);
@@ -1708,6 +1851,7 @@ function CrmWorkspace() {
           onUpdateDealership={handleUpdateDealership}
           onDeleteDealership={handleDeleteDealership}
           onAddSeller={handleAddSeller}
+          onUpdateSeller={handleUpdateSeller}
           onToggleSeller={handleToggleSeller}
           onDeleteSeller={handleDeleteSeller}
           onAddChannel={handleAddChannel}
@@ -2007,6 +2151,17 @@ function CrmWorkspace() {
               onToggleLeadVisibility={handleToggleLeadVisibility}
               onAddSeller={(data) =>
                 handleAddSeller({
+                  dealershipId: activeDealership.id,
+                  name: data.name,
+                  email: data.email,
+                  memberRole: isMasterAdmin ? data.memberRole : 'vendedor',
+                  phone: data.phone,
+                  specialty: data.specialty,
+                  workHours: data.workHours,
+                })
+              }
+              onUpdateSeller={(sellerId, data) =>
+                handleUpdateSeller(sellerId, {
                   dealershipId: activeDealership.id,
                   name: data.name,
                   email: data.email,

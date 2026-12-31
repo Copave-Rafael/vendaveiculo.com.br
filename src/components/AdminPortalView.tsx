@@ -8,6 +8,7 @@ import {
   Database,
   LogOut,
   Palette,
+  Pencil,
   Phone,
   Plus,
   Send,
@@ -80,6 +81,18 @@ interface AdminPortalViewProps {
     specialty: SellerSpecialty;
     workHours: string;
   }) => Promise<void>;
+  onUpdateSeller: (
+    sellerId: string,
+    data: {
+      dealershipId?: string;
+      name: string;
+      email: string;
+      memberRole?: MemberRole;
+      phone: string;
+      specialty: SellerSpecialty;
+      workHours: string;
+    }
+  ) => Promise<void>;
   onToggleSeller: (sellerId: string, active: boolean) => Promise<void>;
   onDeleteSeller: (sellerId: string) => Promise<void>;
   onAddChannel: (data: {
@@ -136,6 +149,7 @@ export function AdminPortalView({
   onUpdateDealership,
   onDeleteDealership,
   onAddSeller,
+  onUpdateSeller,
   onToggleSeller,
   onDeleteSeller,
   onAddChannel,
@@ -164,6 +178,7 @@ export function AdminPortalView({
   const [memberPhone, setMemberPhone] = useState('');
   const [memberSpecialty, setMemberSpecialty] = useState<SellerSpecialty>('ambos');
   const [memberHours, setMemberHours] = useState('Seg–Sex 9h–18h');
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [memberError, setMemberError] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -743,6 +758,29 @@ export function AdminPortalView({
                         <div className="flex items-center gap-2 shrink-0">
                           <button
                             type="button"
+                            onClick={() => {
+                              setEditingMemberId(s.id);
+                              if (s.dealershipId) setSelectedDealerId(s.dealershipId);
+                              setMemberName(s.name);
+                              setMemberEmail(s.email || '');
+                              setMemberRole(s.memberRole || 'vendedor');
+                              setMemberPhone(s.phone || '');
+                              setMemberSpecialty(s.specialty || 'ambos');
+                              setMemberHours(s.workHours || 'Seg–Sex 9h–18h');
+                              setMemberError('');
+                            }}
+                            title="Editar dados"
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer ${
+                              editingMemberId === s.id
+                                ? 'border-slate-900 bg-slate-900 text-white'
+                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            Editar
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => void onToggleSeller(s.id, !s.active)}
                             className={`px-3 py-1.5 text-xs font-medium rounded-lg border cursor-pointer ${
                               s.active
@@ -754,7 +792,15 @@ export function AdminPortalView({
                           </button>
                           <button
                             type="button"
-                            onClick={() => void onDeleteSeller(s.id)}
+                            onClick={() => {
+                              if (editingMemberId === s.id) {
+                                setEditingMemberId(null);
+                                setMemberName('');
+                                setMemberEmail('');
+                                setMemberPhone('');
+                              }
+                              void onDeleteSeller(s.id);
+                            }}
                             title="Remover usuário"
                             className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
                           >
@@ -782,7 +828,7 @@ export function AdminPortalView({
                   setMemberError('Informe um e-mail válido.');
                   return;
                 }
-                await onAddSeller({
+                const payload = {
                   dealershipId: selectedDealerId || dealerships[0]?.id || '',
                   name: cleanName.slice(0, 100),
                   email: cleanEmail.slice(0, 200),
@@ -790,27 +836,59 @@ export function AdminPortalView({
                   phone: memberPhone.trim().slice(0, 30),
                   specialty: memberSpecialty,
                   workHours: memberHours.trim().slice(0, 100),
-                });
+                };
+                if (editingMemberId) {
+                  await onUpdateSeller(editingMemberId, payload);
+                } else {
+                  await onAddSeller(payload);
+                }
+                setEditingMemberId(null);
                 setMemberName('');
                 setMemberEmail('');
+                setMemberRole('vendedor');
                 setMemberPhone('');
+                setMemberSpecialty('ambos');
+                setMemberHours('Seg–Sex 9h–18h');
               }}
-              className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+              className={`lg:col-span-5 bg-white rounded-xl p-6 space-y-4 border ${
+                editingMemberId ? 'border-slate-900' : 'border-slate-200'
+              }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <h3 className="text-sm font-semibold text-slate-900">Cadastrar membro da equipe</h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMemberName('Coordenador Copave');
-                    setMemberEmail(COORDINATOR_EMAIL);
-                    setMemberRole('coordenador');
-                    setMemberError('');
-                  }}
-                  className="text-[11px] font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Preencher coordenador
-                </button>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  {editingMemberId ? 'Editar membro da equipe' : 'Cadastrar membro da equipe'}
+                </h3>
+                {editingMemberId ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingMemberId(null);
+                      setMemberName('');
+                      setMemberEmail('');
+                      setMemberRole('vendedor');
+                      setMemberPhone('');
+                      setMemberSpecialty('ambos');
+                      setMemberHours('Seg–Sex 9h–18h');
+                      setMemberError('');
+                    }}
+                    className="text-[11px] font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Cancelar edição
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMemberName('Coordenador Copave');
+                      setMemberEmail(COORDINATOR_EMAIL);
+                      setMemberRole('coordenador');
+                      setMemberError('');
+                    }}
+                    className="text-[11px] font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Preencher coordenador
+                  </button>
+                )}
               </div>
               <p className="text-xs text-slate-500">
                 As contas <span className="font-mono">rafaelmendoncaal@gmail.com</span> e <span className="font-mono">{COORDINATOR_EMAIL}</span> já possuem acesso total verificado como Gestor Geral ao entrar com o Google.
@@ -902,10 +980,10 @@ export function AdminPortalView({
               <button
                 type="submit"
                 disabled={dealerships.length === 0}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0B1220] rounded-lg hover:bg-[#162138] disabled:opacity-50 cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
-                Cadastrar na equipe
+                {editingMemberId ? <Pencil className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                {editingMemberId ? 'Salvar alterações' : 'Cadastrar na equipe'}
               </button>
             </form>
           </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { Eye, EyeOff, Pencil, Plus, ShieldCheck, Trash2, Users, X } from 'lucide-react';
 import {
   isMasterAdminEmail,
   isValidAccessEmail,
@@ -25,6 +25,17 @@ interface StoreTeamViewProps {
     specialty: SellerSpecialty;
     workHours: string;
   }) => Promise<void>;
+  onUpdateSeller: (
+    sellerId: string,
+    data: {
+      name: string;
+      email: string;
+      memberRole: MemberRole;
+      phone: string;
+      specialty: SellerSpecialty;
+      workHours: string;
+    }
+  ) => Promise<void>;
   onToggleSeller: (sellerId: string, active: boolean) => Promise<void>;
   onDeleteSeller: (sellerId: string) => Promise<void>;
 }
@@ -43,6 +54,7 @@ export function StoreTeamView({
   canManageAllRoles,
   onToggleLeadVisibility,
   onAddSeller,
+  onUpdateSeller,
   onToggleSeller,
   onDeleteSeller,
 }: StoreTeamViewProps) {
@@ -52,10 +64,34 @@ export function StoreTeamView({
   const [phone, setPhone] = useState('');
   const [specialty, setSpecialty] = useState<SellerSpecialty>('ambos');
   const [workHours, setWorkHours] = useState('Seg–Sex 9h–18h');
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [togglingVisibility, setTogglingVisibility] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setName('');
+    setEmail('');
+    setMemberRole('vendedor');
+    setPhone('');
+    setSpecialty('ambos');
+    setWorkHours('Seg–Sex 9h–18h');
+    setError('');
+  };
+
+  const startEdit = (seller: Seller) => {
+    setEditingId(seller.id);
+    setName(seller.name);
+    setEmail(seller.email || '');
+    setMemberRole(seller.memberRole || 'vendedor');
+    setPhone(seller.phone || '');
+    setSpecialty(seller.specialty || 'ambos');
+    setWorkHours(seller.workHours || 'Seg–Sex 9h–18h');
+    setError('');
+    setConfirmDeleteId(null);
+  };
 
   const handleToggleVisibility = async () => {
     setTogglingVisibility(true);
@@ -85,26 +121,27 @@ export function StoreTeamView({
       setError('Este e-mail já pertence à administração geral do sistema.');
       return;
     }
-    if (sellers.some((s) => normalizeAccessEmail(s.email) === cleanEmail)) {
+    if (sellers.some((s) => s.id !== editingId && normalizeAccessEmail(s.email) === cleanEmail)) {
       setError('Já existe um colaborador cadastrado com este e-mail nesta loja.');
       return;
     }
 
     setSaving(true);
     try {
-      await onAddSeller({
+      const payload = {
         name: cleanName.slice(0, 100),
         email: cleanEmail.slice(0, 200),
         memberRole: canManageAllRoles ? memberRole : 'vendedor',
         phone: phone.trim().slice(0, 30),
         specialty,
         workHours: workHours.trim().slice(0, 100),
-      });
-      setName('');
-      setEmail('');
-      setMemberRole('vendedor');
-      setPhone('');
-      setSpecialty('ambos');
+      };
+      if (editingId) {
+        await onUpdateSeller(editingId, payload);
+      } else {
+        await onAddSeller(payload);
+      }
+      resetForm();
     } finally {
       setSaving(false);
     }
@@ -217,6 +254,21 @@ export function StoreTeamView({
                         <>
                           <button
                             type="button"
+                            onClick={() => startEdit(s)}
+                            title="Editar dados"
+                            aria-label={`Editar ${s.name}`}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer ${
+                              editingId === s.id
+                                ? 'border-slate-900 bg-slate-900 text-white'
+                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            Editar
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={() => void onToggleSeller(s.id, !s.active)}
                             className={`px-3 py-1.5 text-xs font-medium rounded-lg border cursor-pointer ${
                               s.active
@@ -233,6 +285,7 @@ export function StoreTeamView({
                                 type="button"
                                 onClick={async () => {
                                   setConfirmDeleteId(null);
+                                  if (editingId === s.id) resetForm();
                                   await onDeleteSeller(s.id);
                                 }}
                                 className="px-2.5 py-1.5 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 cursor-pointer"
@@ -251,7 +304,7 @@ export function StoreTeamView({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(s.id)}
-                              title="Remover vendedor"
+                              title="Remover colaborador"
                               className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -272,21 +325,45 @@ export function StoreTeamView({
           )}
         </section>
 
-        {/* Add Seller Form */}
+        {/* Add / Edit Member Form */}
         <form
           onSubmit={(e) => void handleSubmit(e)}
-          className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+          className={`lg:col-span-5 bg-white rounded-xl p-6 space-y-4 border ${
+            editingId ? 'border-slate-900' : 'border-slate-200'
+          }`}
         >
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900">
-              {canManageAllRoles ? 'Cadastrar membro da equipe' : 'Cadastrar novo vendedor'}
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-              {canManageAllRoles
-                ? 'Cadastre vendedores, gerentes ou coordenadores usando o e-mail Google de acesso vinculado a '
-                : 'O vendedor entrará com a própria conta Google usando o e-mail informado abaixo e verá somente os dados de '}
-              <span className="font-medium text-slate-700">{dealershipName}</span>.
-            </p>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                {editingId
+                  ? 'Editar colaborador'
+                  : canManageAllRoles
+                    ? 'Cadastrar membro da equipe'
+                    : 'Cadastrar novo vendedor'}
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                {editingId
+                  ? 'Altere os dados desejados e clique em salvar. Se trocar o e-mail, o acesso anterior é substituído automaticamente.'
+                  : (
+                    <>
+                      {canManageAllRoles
+                        ? 'Cadastre vendedores, gerentes ou coordenadores usando o e-mail Google de acesso vinculado a '
+                        : 'O vendedor entrará com a própria conta Google usando o e-mail informado abaixo e verá somente os dados de '}
+                      <span className="font-medium text-slate-700">{dealershipName}</span>.
+                    </>
+                  )}
+              </p>
+            </div>
+            {editingId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                title="Cancelar edição"
+                className="p-1 text-slate-400 hover:text-slate-900 rounded cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           {error && (
@@ -371,19 +448,33 @@ export function StoreTeamView({
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={saving}
-            style={{ backgroundColor: brandColor }}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white rounded-lg hover:opacity-95 disabled:opacity-60 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            {saving
-              ? 'Cadastrando...'
-              : canManageAllRoles
-                ? `Adicionar ${MEMBER_ROLE_LABELS[memberRole].toLowerCase()} à loja`
-                : 'Adicionar vendedor à loja'}
-          </button>
+          <div className="flex items-center gap-2">
+            {editingId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                disabled={saving}
+                className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              >
+                Cancelar
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={saving}
+              style={{ backgroundColor: brandColor }}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white rounded-lg hover:opacity-95 disabled:opacity-60 cursor-pointer"
+            >
+              {editingId ? <Pencil className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              {saving
+                ? 'Salvando...'
+                : editingId
+                  ? 'Salvar alterações'
+                  : canManageAllRoles
+                    ? `Adicionar ${MEMBER_ROLE_LABELS[memberRole].toLowerCase()} à loja`
+                    : 'Adicionar vendedor à loja'}
+            </button>
+          </div>
         </form>
       </div>
     </div>
