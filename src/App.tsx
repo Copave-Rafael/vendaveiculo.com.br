@@ -2010,7 +2010,7 @@ function CrmWorkspace() {
                   dealershipId: activeDealership.id,
                   name: data.name,
                   email: data.email,
-                  memberRole: 'vendedor',
+                  memberRole: isMasterAdmin ? data.memberRole : 'vendedor',
                   phone: data.phone,
                   specialty: data.specialty,
                   workHours: data.workHours,

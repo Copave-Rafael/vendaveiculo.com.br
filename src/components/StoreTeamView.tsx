@@ -5,6 +5,7 @@ import {
   isValidAccessEmail,
   MEMBER_ROLE_LABELS,
   normalizeAccessEmail,
+  type MemberRole,
   type Seller,
   type SellerSpecialty,
 } from '../types/crm';
@@ -19,6 +20,7 @@ interface StoreTeamViewProps {
   onAddSeller: (data: {
     name: string;
     email: string;
+    memberRole: MemberRole;
     phone: string;
     specialty: SellerSpecialty;
     workHours: string;
@@ -46,6 +48,7 @@ export function StoreTeamView({
 }: StoreTeamViewProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [memberRole, setMemberRole] = useState<MemberRole>('vendedor');
   const [phone, setPhone] = useState('');
   const [specialty, setSpecialty] = useState<SellerSpecialty>('ambos');
   const [workHours, setWorkHours] = useState('Seg–Sex 9h–18h');
@@ -92,12 +95,14 @@ export function StoreTeamView({
       await onAddSeller({
         name: cleanName.slice(0, 100),
         email: cleanEmail.slice(0, 200),
+        memberRole: canManageAllRoles ? memberRole : 'vendedor',
         phone: phone.trim().slice(0, 30),
         specialty,
         workHours: workHours.trim().slice(0, 100),
       });
       setName('');
       setEmail('');
+      setMemberRole('vendedor');
       setPhone('');
       setSpecialty('ambos');
     } finally {
@@ -273,9 +278,14 @@ export function StoreTeamView({
           className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4"
         >
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">Cadastrar novo vendedor</h3>
+            <h3 className="text-sm font-semibold text-slate-900">
+              {canManageAllRoles ? 'Cadastrar membro da equipe' : 'Cadastrar novo vendedor'}
+            </h3>
             <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-              O vendedor entrará com a própria conta Google usando o e-mail informado abaixo e verá somente os dados de <span className="font-medium text-slate-700">{dealershipName}</span>.
+              {canManageAllRoles
+                ? 'Cadastre vendedores, gerentes ou coordenadores usando o e-mail Google de acesso vinculado a '
+                : 'O vendedor entrará com a própria conta Google usando o e-mail informado abaixo e verá somente os dados de '}
+              <span className="font-medium text-slate-700">{dealershipName}</span>.
             </p>
           </div>
 
@@ -285,15 +295,33 @@ export function StoreTeamView({
             </p>
           )}
 
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Nome completo *</label>
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ex.: Ana Paula Souza"
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
-            />
+          <div className={canManageAllRoles ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : ''}>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Nome completo *</label>
+              <input
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ex.: Ana Paula Souza"
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+              />
+            </div>
+
+            {canManageAllRoles && (
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Perfil de acesso *</label>
+                <select
+                  value={memberRole}
+                  onChange={(e) => setMemberRole(e.target.value as MemberRole)}
+                  aria-label="Perfil de acesso"
+                  className="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+                >
+                  <option value="vendedor">Vendedor</option>
+                  <option value="gerente">Gerente</option>
+                  <option value="coordenador">Coordenador</option>
+                </select>
+              </div>
+            )}
           </div>
 
           <div>
@@ -305,7 +333,7 @@ export function StoreTeamView({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="vendedor@gmail.com"
+              placeholder="nome@gmail.com"
               className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
             />
           </div>
@@ -350,7 +378,11 @@ export function StoreTeamView({
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white rounded-lg hover:opacity-95 disabled:opacity-60 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            {saving ? 'Cadastrando...' : 'Adicionar vendedor à loja'}
+            {saving
+              ? 'Cadastrando...'
+              : canManageAllRoles
+                ? `Adicionar ${MEMBER_ROLE_LABELS[memberRole].toLowerCase()} à loja`
+                : 'Adicionar vendedor à loja'}
           </button>
         </form>
       </div>
