@@ -155,7 +155,7 @@ export function InventoryView({
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#0B1220] rounded-lg hover:bg-[#162138] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Cadastrar veículo
@@ -184,9 +184,9 @@ export function InventoryView({
             return (
               <article
                 key={v.id}
-                className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col"
+                className="group bg-white border border-[#E4E7EC] rounded-2xl overflow-hidden flex flex-col hover:border-slate-300 transition-colors"
               >
-                <div className="aspect-[4/3] bg-slate-100 relative overflow-hidden">
+                <div className="aspect-[4/3] bg-[#EEF0F3] relative overflow-hidden">
                   {showFallback ? (
                     <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500 p-4 text-center">
                       <Car className="w-8 h-8 mb-2 text-slate-400" />
@@ -198,7 +198,7 @@ export function InventoryView({
                       alt={v.title}
                       referrerPolicy="no-referrer"
                       onError={() => setBrokenImages((prev) => ({ ...prev, [v.id]: true }))}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   )}
                 </div>
@@ -208,8 +208,8 @@ export function InventoryView({
                     <p className="text-xs text-slate-500">
                       {v.brand} · {v.condition === 'novo' ? 'Novo (0 km)' : `Seminovo · ${formatNumber(v.mileage)} km`} · {v.year}
                     </p>
-                    <h3 className="text-base font-semibold text-slate-900 mt-1">{v.title}</h3>
-                    <p className="font-mono text-lg font-semibold text-slate-900 mt-2 tabular-nums">
+                    <h3 className="font-display text-base font-bold text-[#0B1220] mt-1 leading-snug">{v.title}</h3>
+                    <p className="font-mono text-xl font-semibold text-[#0B1220] mt-2 tabular-nums">
                       {formatCurrency(v.price)}
                     </p>
                     <p className="text-xs text-slate-500 mt-1.5">

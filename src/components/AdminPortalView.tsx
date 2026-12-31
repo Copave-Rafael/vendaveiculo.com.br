@@ -224,7 +224,7 @@ export function AdminPortalView({
     setAiRules(activeDealer.aiRules || '');
 
     setWlName(activeDealer.name);
-    setWlColor(activeDealer.brandColor || '#1D4ED8');
+    setWlColor(activeDealer.brandColor || '#E6392A');
     setWlLogo(activeDealer.logoUrl || '');
     setWlAddress(activeDealer.address || '');
     setWlHours(activeDealer.businessHours || '');
@@ -408,17 +408,17 @@ export function AdminPortalView({
   }, [sellers, teamFilterDealer]);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Top master bar (3-zone contract) */}
-      <header className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sticky top-0 z-30">
+    <div className="min-h-screen bg-[#F6F7F8] flex flex-col">
+      {/* Top master command bar (Obsidian showroom elegance) */}
+      <header className="bg-[#0B1220] border-b border-white/10 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sticky top-0 z-30">
         <div className="flex items-center gap-2.5 min-w-0">
-          <BrandMark name="Portal de Gestão" brandColor="#0F172A" size="sm" />
-          <span className="font-display text-base font-bold text-slate-900 whitespace-nowrap shrink-0">
-            Portal de Gestão
+          <BrandMark name="Venda Veículo" brandColor="#E6392A" size="sm" variant="emblem" />
+          <span className="font-display text-base font-bold text-white whitespace-nowrap shrink-0 tracking-tight">
+            Venda Veículo
           </span>
         </div>
 
-        <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-xs xl:text-sm font-medium">
+        <nav className="hidden lg:flex items-center gap-5 text-xs xl:text-sm font-medium h-full">
           {ADMIN_TABS.map((t) => {
             const active = tab === t.id;
             return (
@@ -426,10 +426,10 @@ export function AdminPortalView({
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`py-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`h-full inline-flex items-center whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                   active
-                    ? 'text-slate-900 border-b-2 border-slate-900'
-                    : 'text-slate-500 hover:text-slate-900'
+                    ? 'text-white border-[#E6392A]'
+                    : 'text-slate-400 border-transparent hover:text-white'
                 }`}
               >
                 {t.label}
@@ -438,11 +438,11 @@ export function AdminPortalView({
           })}
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setShowNewDealerModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#E6392A] rounded-lg hover:bg-[#C82B1E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">Nova concessionária</span>
@@ -453,7 +453,7 @@ export function AdminPortalView({
             onClick={() => void onSignOut()}
             title={`Sair (${userEmail})`}
             aria-label="Sair da conta"
-            className="p-2 text-slate-500 hover:text-slate-900 rounded-lg border border-slate-200 bg-white cursor-pointer"
+            className="p-2 text-slate-300 hover:text-white rounded-lg border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -461,7 +461,7 @@ export function AdminPortalView({
       </header>
 
       {/* Mobile / Tablet horizontal tab strip */}
-      <div className="lg:hidden bg-white border-b border-slate-200 overflow-x-auto kanban-scroll">
+      <div className="lg:hidden bg-[#0B1220] border-b border-white/10 overflow-x-auto kanban-scroll">
         <div className="flex items-center gap-1 px-4 py-2 min-w-max">
           {ADMIN_TABS.map((t) => {
             const Icon = t.icon;
@@ -472,7 +472,7 @@ export function AdminPortalView({
                 type="button"
                 onClick={() => setTab(t.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
-                  active ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  active ? 'bg-[#E6392A] text-white' : 'text-slate-300 hover:bg-white/10'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -572,10 +572,10 @@ export function AdminPortalView({
 
         {/* Empty state CTA */}
         {dealerships.length === 0 && (
-          <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-white border border-[#E4E7EC] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
-                Bem-vindo ao seu Portal de Gestão
+              <h2 className="font-display text-base font-bold text-[#0B1220]">
+                Bem-vindo ao Portal Venda Veículo
               </h2>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
                 Cadastre sua primeira concessionária ou carregue 2 concessionárias de exemplo (com identidade visual, vendedores, estoque, leads e IA treinada) para navegar pelo fluxo completo.
@@ -585,7 +585,7 @@ export function AdminPortalView({
               type="button"
               onClick={() => void onSeedDemo()}
               disabled={seeding}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#E6392A] rounded-lg hover:bg-[#C82B1E] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
               {seeding ? 'Carregando...' : 'Carregar lojas de exemplo'}
@@ -658,10 +658,10 @@ export function AdminPortalView({
                     <button
                       type="button"
                       onClick={() => onEnterDealershipCrm(d.id)}
-                      style={{ backgroundColor: d.brandColor || '#1D4ED8' }}
+                      style={{ backgroundColor: d.brandColor || '#E6392A' }}
                       className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white rounded-lg hover:opacity-95 whitespace-nowrap cursor-pointer"
                     >
-                      Acessar CRM
+                      Abrir painel da loja
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                     <button
@@ -1277,7 +1277,7 @@ export function AdminPortalView({
                           <div
                             style={
                               m.sender === 'ai'
-                                ? { backgroundColor: activeDealer.brandColor || '#1D4ED8' }
+                                ? { backgroundColor: activeDealer.brandColor || '#E6392A' }
                                 : undefined
                             }
                             className={`max-w-[88%] rounded-xl px-3.5 py-2 text-xs leading-relaxed ${

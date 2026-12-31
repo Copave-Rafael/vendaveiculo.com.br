@@ -37,7 +37,7 @@ export function DatabaseBackupTab({
 
   const handleExportAll = () => {
     const payload = buildDatabaseBackupPayload(dealerships, sellers, channels, projectId);
-    downloadBackupJson(payload, `veloce-crm-backup-completo-${getTodayIso()}.json`);
+    downloadBackupJson(payload, `venda-veiculo-backup-completo-${getTodayIso()}.json`);
     setLastExportLabel(`Backup completo exportado (${dealerships.length} lojas, ${sellers.length} membros).`);
   };
 
@@ -53,7 +53,7 @@ export function DatabaseBackupTab({
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'concessionaria';
-    downloadBackupJson(payload, `veloce-crm-${slug}-${getTodayIso()}.json`);
+    downloadBackupJson(payload, `venda-veiculo-${slug}-${getTodayIso()}.json`);
     setLastExportLabel(`Backup da loja ${target.name} exportado.`);
   };
 
@@ -101,8 +101,8 @@ export function DatabaseBackupTab({
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full whitespace-nowrap shrink-0">
-            <CheckCircle2 className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 whitespace-nowrap shrink-0">
+            <CheckCircle2 className="w-4 h-4" />
             Banco fixo conectado
           </span>
         </div>

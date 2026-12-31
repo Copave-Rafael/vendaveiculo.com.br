@@ -646,8 +646,8 @@ function CrmWorkspace() {
     };
   }, [activeDealership, settings]);
 
-  const brandColor = activeDealership?.brandColor || '#1D4ED8';
-  const brandName = activeDealership?.name || settings.dealershipName || 'Veloce CRM';
+  const brandColor = activeDealership?.brandColor || '#E6392A';
+  const brandName = activeDealership?.name || settings.dealershipName || 'Venda Veículo';
   const brandLogo = activeDealership?.logoUrl || '';
 
   const drawerLead = useMemo(
@@ -1628,8 +1628,11 @@ function CrmWorkspace() {
   // Loading gate (wait for auth and collaborator RBAC lookup)
   if (!authReady || (user && !accessChecked)) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <p className="text-sm text-slate-500">Carregando sistema...</p>
+      <div className="min-h-screen bg-[#0B1220] flex flex-col items-center justify-center gap-4 p-6">
+        <BrandMark name="Venda Veículo" brandColor="#E6392A" size="lg" variant="emblem" />
+        <p className="font-display text-sm font-medium text-slate-300 tracking-wide">
+          Carregando Venda Veículo...
+        </p>
       </div>
     );
   }
@@ -1638,8 +1641,8 @@ function CrmWorkspace() {
   if (!user) {
     return (
       <LoginView
-        brandName="Veloce CRM"
-        brandColor="#1D4ED8"
+        brandName="Venda Veículo"
+        brandColor="#E6392A"
         onSignIn={handleSignIn}
         errorMessage={authError}
       />
@@ -1649,22 +1652,24 @@ function CrmWorkspace() {
   // Unlinked or paused Google account gate
   if (!isMasterAdmin && !memberAccess) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-8 text-center space-y-4">
+      <div className="min-h-screen bg-[#F6F7F8] flex items-center justify-center p-6">
+        <div className="bg-white border border-[#E4E7EC] rounded-2xl max-w-md w-full p-8 text-center space-y-5">
           <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
             <ShieldAlert className="w-6 h-6" />
           </div>
-          <h1 className="text-lg font-semibold text-slate-900">Acesso aguardando liberação</h1>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            O e-mail <span className="font-medium text-slate-900 break-all">{user.email}</span> ainda não está vinculado a uma concessionária ativa ou está com o acesso pausado.
-          </p>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Peça ao gerente da sua loja ou ao administrador geral para cadastrar este e-mail na aba <span className="font-medium text-slate-700">Equipe</span>.
-          </p>
+          <div>
+            <h1 className="font-display text-xl font-bold text-[#0B1220]">Acesso aguardando liberação</h1>
+            <p className="text-sm text-slate-600 leading-relaxed mt-2">
+              O e-mail <span className="font-medium text-[#0B1220] break-all">{user.email}</span> ainda não está vinculado a uma concessionária ativa ou está com o acesso pausado.
+            </p>
+            <p className="text-xs text-slate-500 leading-relaxed mt-2">
+              Peça ao gerente da sua loja ou ao administrador geral para cadastrar este e-mail na aba <span className="font-medium text-slate-700">Equipe</span>.
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => void handleSignOut()}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#0B1220] rounded-xl hover:bg-[#162138] transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             Sair e trocar conta Google
@@ -1726,35 +1731,42 @@ function CrmWorkspace() {
   const activeNav = NAV_ITEMS.find((i) => i.id === section) || NAV_ITEMS[0];
 
   const SidebarContent = (
-    <div className="h-full flex flex-col justify-between">
-      <div>
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+    <div className="h-full flex flex-col justify-between bg-[#0B1220] text-slate-200">
+      <div className="overflow-y-auto obsidian-scroll">
+        <div className="px-5 h-16 border-b border-white/10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <BrandMark name={brandName} brandColor={brandColor} logoUrl={brandLogo} size="md" />
-            <span className="font-display text-sm font-bold tracking-tight text-slate-900 truncate">
+            <BrandMark
+              name={brandName}
+              brandColor={brandColor}
+              logoUrl={brandLogo}
+              size="md"
+              variant={brandLogo ? 'default' : 'emblem'}
+            />
+            <span className="font-display text-[15px] font-bold tracking-tight text-white truncate">
               {brandName}
             </span>
           </div>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+            aria-label="Fechar menu"
+            className="lg:hidden p-1.5 text-slate-400 hover:text-white cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {isMasterAdmin && (
-          <div className="px-3 pt-3 pb-1">
+          <div className="px-3 pt-4 pb-1">
             <button
               type="button"
               onClick={() => {
                 setAppMode('admin');
                 setMobileMenuOpen(false);
               }}
-              className="w-full inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer"
+              className="w-full inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-200 bg-white/[0.06] border border-white/10 rounded-lg hover:bg-white/[0.12] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 text-[#E6392A]" />
               Portal de Gestão
             </button>
           </div>
@@ -1762,7 +1774,7 @@ function CrmWorkspace() {
 
         {isCoordinator && dealerships.length > 1 && (
           <div className="px-3 pt-3 pb-1">
-            <label className="block text-[11px] font-medium text-slate-500 mb-1 px-1">
+            <label className="block text-[11px] font-medium text-slate-400 mb-1.5 px-1">
               Concessionária
             </label>
             <select
@@ -1772,7 +1784,7 @@ function CrmWorkspace() {
                 setMobileMenuOpen(false);
               }}
               aria-label="Selecionar concessionária"
-              className="w-full px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg"
+              className="w-full px-2.5 py-2 text-xs font-medium text-white bg-[#131D31] border border-white/10 rounded-lg"
             >
               {dealerships.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -1783,7 +1795,7 @@ function CrmWorkspace() {
           </div>
         )}
 
-        <nav className="p-3 space-y-1">
+        <nav className="p-3 pt-4 space-y-1">
           {NAV_ITEMS.filter((i) => !i.managerOnly || canManageStoreTeam).map((item) => {
             const Icon = item.icon;
             const active = section === item.id;
@@ -1796,10 +1808,10 @@ function CrmWorkspace() {
                   setMobileMenuOpen(false);
                 }}
                 style={active ? { backgroundColor: brandColor } : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'text-white shadow-sm'
+                    : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -1810,35 +1822,37 @@ function CrmWorkspace() {
         </nav>
       </div>
 
-      <div className="p-4 border-t border-slate-200 space-y-3">
+      <div className="p-4 border-t border-white/10 space-y-3 bg-[#080E1A]">
         <button
           type="button"
           onClick={() => {
             setShowGuide(true);
             setMobileMenuOpen(false);
           }}
-          className="w-full inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
+          className="w-full inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-200 bg-white/[0.05] border border-white/10 rounded-lg hover:bg-white/[0.1] transition-colors cursor-pointer whitespace-nowrap"
         >
-          <BookOpen className="w-3.5 h-3.5" />
+          <BookOpen className="w-3.5 h-3.5 text-slate-400" />
           Guia rápido de uso
         </button>
 
-        <div>
-          <div className="text-xs font-medium text-slate-900 truncate">
+        <div className="pt-1">
+          <div className="text-xs font-semibold text-white truncate">
             {user.displayName || 'Operador'}
           </div>
-          <div className="text-[11px] font-medium text-slate-600 mt-0.5">
+          <div className="text-[11px] text-slate-400 mt-0.5">
             {isMasterAdmin
               ? 'Gestor Geral'
               : memberAccess
                 ? MEMBER_ROLE_LABELS[memberAccess.memberRole]
                 : 'Equipe Comercial'}
+            <span aria-hidden="true"> · </span>
+            <span>Venda Veículo</span>
           </div>
-          <div className="text-xs text-slate-500 truncate mt-0.5">{user.email}</div>
+          <div className="text-[11px] text-slate-500 truncate mt-0.5">{user.email}</div>
           <button
             type="button"
             onClick={() => void handleSignOut()}
-            className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+            className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             Sair da conta
@@ -1849,17 +1863,17 @@ function CrmWorkspace() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {/* Desktop sidebar */}
-      <aside className="hidden lg:block w-60 shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen">
+    <div className="min-h-screen bg-[#F6F7F8] flex">
+      {/* Desktop Obsidian Showroom Sidebar */}
+      <aside className="hidden lg:block w-64 shrink-0 bg-[#0B1220] sticky top-0 h-screen">
         {SidebarContent}
       </aside>
 
       {/* Mobile slide-over menu */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-950/35" onClick={() => setMobileMenuOpen(false)} />
-          <aside className="relative z-10 w-64 max-w-[82vw] bg-white h-full border-r border-slate-200">
+          <div className="fixed inset-0 bg-[#0B1220]/55 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
+          <aside className="relative z-10 w-64 max-w-[82vw] bg-[#0B1220] h-full shadow-2xl">
             {SidebarContent}
           </aside>
         </div>
@@ -1867,18 +1881,18 @@ function CrmWorkspace() {
 
       {/* Main workspace */}
       <div className="flex-1 min-w-0 flex flex-col pb-20 lg:pb-0">
-        <header className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="bg-white border-b border-[#E4E7EC] px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Abrir menu"
-              className="lg:hidden p-1.5 text-slate-600 hover:text-slate-900 rounded-lg cursor-pointer"
+              className="lg:hidden p-1.5 text-slate-600 hover:text-[#0B1220] rounded-lg cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-semibold text-slate-900 truncate">
+              <h1 className="font-display text-base sm:text-lg font-bold text-[#0B1220] truncate">
                 {activeNav.label}
               </h1>
               <p className="text-xs text-slate-500 hidden sm:block truncate">
@@ -1887,11 +1901,11 @@ function CrmWorkspace() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setShowGuide(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-[#E4E7EC] rounded-lg hover:bg-[#F6F7F8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5" />
               Ajuda
@@ -1900,7 +1914,7 @@ function CrmWorkspace() {
               type="button"
               onClick={() => setShowNewLead(true)}
               style={{ backgroundColor: brandColor }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white rounded-lg hover:opacity-95 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white rounded-lg hover:brightness-95 transition-[filter] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Novo lead
@@ -1914,6 +1928,8 @@ function CrmWorkspace() {
               leads={scopedLeads}
               vehicles={scopedVehicles}
               appointments={scopedAppointments}
+              brandColor={brandColor}
+              storeName={brandName}
               onNavigate={setSection}
               onOpenLead={(l) => setDrawerLeadId(l.id)}
               onNewLead={() => setShowNewLead(true)}
@@ -1927,6 +1943,7 @@ function CrmWorkspace() {
             <PipelineView
               leads={scopedLeads}
               sellers={scopedSellers}
+              brandColor={brandColor}
               onMoveStage={handleMoveStage}
               onOpenLead={(l) => setDrawerLeadId(l.id)}
               onOpenInbox={(l) => {
@@ -2009,7 +2026,7 @@ function CrmWorkspace() {
       {/* Mobile bottom navigation bar (<= 15% viewport height, thumb-friendly) */}
       <nav
         aria-label="Navegação principal"
-        className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 grid h-16 ${
+        className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0B1220] border-t border-white/10 grid h-16 ${
           canManageStoreTeam ? 'grid-cols-6' : 'grid-cols-5'
         }`}
       >
@@ -2022,10 +2039,17 @@ function CrmWorkspace() {
               type="button"
               onClick={() => setSection(item.id)}
               style={active ? { color: brandColor } : undefined}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer ${
-                active ? 'font-semibold' : 'text-slate-500'
+              className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer ${
+                active ? 'font-semibold' : 'text-slate-400'
               }`}
             >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  style={{ backgroundColor: brandColor }}
+                  className="absolute top-0 left-3 right-3 h-0.5 rounded-b"
+                />
+              )}
               <Icon className="w-4 h-4" />
               <span className="truncate">{item.shortLabel}</span>
             </button>

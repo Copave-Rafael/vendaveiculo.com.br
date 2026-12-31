@@ -11,6 +11,7 @@ import { formatCurrency } from '../lib/format';
 interface PipelineViewProps {
   leads: Lead[];
   sellers: Seller[];
+  brandColor?: string;
   onMoveStage: (leadId: string, newStage: FunnelStage) => Promise<void>;
   onOpenLead: (lead: Lead) => void;
   onOpenInbox: (lead: Lead) => void;
@@ -20,6 +21,7 @@ interface PipelineViewProps {
 export function PipelineView({
   leads,
   sellers,
+  brandColor = '#E6392A',
   onMoveStage,
   onOpenLead,
   onOpenInbox,
@@ -57,11 +59,11 @@ export function PipelineView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar cliente, telefone ou modelo"
-              className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-[#E4E7EC] rounded-lg text-[#0B1220] placeholder:text-slate-400"
             />
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-[#E9ECEF] rounded-lg">
             {([
               ['all', 'Todos'],
               ['novo', 'Novos'],
@@ -73,8 +75,8 @@ export function PipelineView({
                 onClick={() => setInterestFilter(value)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   interestFilter === value
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-[#0B1220] shadow-xs font-semibold'
+                    : 'text-slate-600 hover:text-[#0B1220]'
                 }`}
               >
                 {label}
@@ -86,7 +88,7 @@ export function PipelineView({
             value={sellerFilter}
             onChange={(e) => setSellerFilter(e.target.value)}
             aria-label="Filtrar por vendedor"
-            className="px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+            className="px-3 py-2 text-xs font-medium bg-white border border-[#E4E7EC] rounded-lg text-slate-700"
           >
             <option value="all">Todos os vendedores</option>
             <option value="">Sem vendedor (na fila)</option>
@@ -101,7 +103,7 @@ export function PipelineView({
         <button
           type="button"
           onClick={onNewLead}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#0B1220] rounded-lg hover:bg-[#162138] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Novo lead
@@ -115,6 +117,14 @@ export function PipelineView({
             const stageLeads = filteredLeads.filter((l) => l.stage === stage.id);
             const stageSum = stageLeads.reduce((acc, l) => acc + (l.budget || 0), 0);
             const isOver = dragOverStage === stage.id;
+            const topBarColor =
+              stage.id === 'vendido'
+                ? '#15803D'
+                : stage.id === 'perdido'
+                ? '#DC2626'
+                : stage.id === 'atendimento_ia'
+                ? brandColor
+                : '#0B1220';
 
             return (
               <div
@@ -136,89 +146,98 @@ export function PipelineView({
                     }
                   }
                 }}
-                className={`w-[280px] shrink-0 rounded-xl border transition-colors p-3 ${
-                  isOver
-                    ? 'bg-blue-50/70 border-blue-400'
-                    : 'bg-slate-100/80 border-slate-200/80'
+                style={isOver ? { borderColor: brandColor } : undefined}
+                className={`w-[288px] shrink-0 rounded-2xl border overflow-hidden transition-colors ${
+                  isOver ? 'bg-red-50/40' : 'bg-[#EEF0F3] border-[#E4E7EC]'
                 }`}
               >
-                <div className="px-1 pb-3 flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-900">{stage.label}</h3>
-                    <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                      {stageLeads.length} lead{stageLeads.length === 1 ? '' : 's'}
-                      {stageSum > 0 ? ` · ${formatCurrency(stageSum)}` : ''}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5 min-h-[120px]">
-                  {stageLeads.length === 0 ? (
-                    <div className="border border-dashed border-slate-300 rounded-lg py-6 px-3 text-center text-xs text-slate-400">
-                      Arraste um lead para cá
+                <div
+                  className="h-1 w-full"
+                  style={{ backgroundColor: topBarColor }}
+                  aria-hidden="true"
+                />
+                <div className="p-3.5">
+                  <div className="px-1 pb-3 flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-sm font-bold text-[#0B1220]">{stage.label}</h3>
+                      <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                        {stageLeads.length} lead{stageLeads.length === 1 ? '' : 's'}
+                        {stageSum > 0 ? ` · ${formatCurrency(stageSum)}` : ''}
+                      </p>
                     </div>
-                  ) : (
-                    stageLeads.map((lead) => (
-                      <article
-                        key={lead.id}
-                        draggable
-                        onDragStart={(e) => {
-                          setDraggedLeadId(lead.id);
-                          e.dataTransfer.setData('text/plain', lead.id);
-                        }}
-                        onDragEnd={() => {
-                          setDraggedLeadId(null);
-                          setDragOverStage(null);
-                        }}
-                        onClick={() => onOpenLead(lead)}
-                        className={`bg-white border border-slate-200 rounded-lg p-3.5 cursor-pointer hover:border-slate-300 transition-colors ${
-                          draggedLeadId === lead.id ? 'opacity-50' : ''
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <h4 className="text-sm font-semibold text-slate-900 leading-snug">
-                            {lead.name}
-                          </h4>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onOpenInbox(lead);
-                            }}
-                            title="Abrir conversa WhatsApp"
-                            className="p-1 text-slate-400 hover:text-blue-700 rounded transition-colors cursor-pointer shrink-0"
-                          >
-                            <MessageSquare className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                  </div>
 
-                        <p className="mt-1 text-xs text-slate-600 truncate">
-                          {lead.vehicleModel || 'Modelo a definir'}
-                        </p>
+                  <div className="space-y-2.5 min-h-[140px]">
+                    {stageLeads.length === 0 ? (
+                      <div className="border border-dashed border-slate-300 rounded-xl py-8 px-3 text-center text-xs text-slate-500">
+                        Arraste um lead para cá
+                      </div>
+                    ) : (
+                      stageLeads.map((lead) => (
+                        <article
+                          key={lead.id}
+                          draggable
+                          onDragStart={(e) => {
+                            setDraggedLeadId(lead.id);
+                            e.dataTransfer.setData('text/plain', lead.id);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedLeadId(null);
+                            setDragOverStage(null);
+                          }}
+                          onClick={() => onOpenLead(lead)}
+                          className={`bg-white border border-[#E4E7EC] rounded-xl p-4 cursor-pointer hover:border-slate-300 transition-[border-color,opacity] duration-150 ${
+                            draggedLeadId === lead.id ? 'opacity-50' : ''
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <h4 className="font-display text-sm font-bold text-[#0B1220] leading-snug">
+                              {lead.name}
+                            </h4>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenInbox(lead);
+                              }}
+                              title="Abrir conversa WhatsApp"
+                              className="p-1.5 text-slate-400 hover:text-[#0B1220] rounded-lg hover:bg-[#F6F7F8] transition-colors cursor-pointer shrink-0"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
 
-                        <p className="mt-1 text-xs text-slate-500">
-                          {lead.interestType === 'novo'
-                            ? 'Novo'
-                            : lead.interestType === 'seminovo'
-                            ? 'Seminovo'
-                            : 'Indefinido'}
-                          <span aria-hidden="true"> · </span>
-                          <span className={lead.aiActive ? 'text-blue-700 font-medium' : 'text-slate-600'}>
-                            {lead.aiActive ? 'IA ativa' : 'Humano'}
-                          </span>
-                        </p>
+                          <p className="mt-1 text-xs font-medium text-slate-700 truncate">
+                            {lead.vehicleModel || 'Modelo a definir'}
+                          </p>
 
-                        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                          <span className="font-mono font-medium text-slate-900 tabular-nums">
-                            {formatCurrency(lead.budget)}
-                          </span>
-                          <span className="text-slate-500 truncate max-w-[120px]">
-                            {lead.sellerName || 'Na fila'}
-                          </span>
-                        </div>
-                      </article>
-                    ))
-                  )}
+                          <p className="mt-1 text-xs text-slate-500">
+                            {lead.interestType === 'novo'
+                              ? 'Novo'
+                              : lead.interestType === 'seminovo'
+                              ? 'Seminovo'
+                              : 'Indefinido'}
+                            <span aria-hidden="true"> · </span>
+                            <span
+                              style={lead.aiActive ? { color: brandColor } : undefined}
+                              className={lead.aiActive ? 'font-semibold' : 'text-slate-600'}
+                            >
+                              {lead.aiActive ? 'IA ativa' : 'Humano'}
+                            </span>
+                          </p>
+
+                          <div className="mt-3 pt-2.5 border-t border-[#EEF0F3] flex items-center justify-between gap-2 text-xs">
+                            <span className="font-mono font-semibold text-[#0B1220] tabular-nums">
+                              {formatCurrency(lead.budget)}
+                            </span>
+                            <span className="text-slate-500 truncate max-w-[125px]">
+                              {lead.sellerName || 'Na fila'}
+                            </span>
+                          </div>
+                        </article>
+                      ))
+                    )}
+                  </div>
                 </div>
               </div>
             );

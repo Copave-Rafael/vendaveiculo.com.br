@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Car } from 'lucide-react';
 import { sanitizeImageUrl } from '../lib/format';
 
 interface BrandMarkProps {
@@ -7,9 +6,16 @@ interface BrandMarkProps {
   brandColor?: string;
   logoUrl?: string;
   size?: 'sm' | 'md' | 'lg';
+  variant?: 'default' | 'emblem';
 }
 
-export function BrandMark({ name, brandColor = '#1D4ED8', logoUrl, size = 'md' }: BrandMarkProps) {
+export function BrandMark({
+  name,
+  brandColor = '#E6392A',
+  logoUrl,
+  size = 'md',
+  variant = 'default',
+}: BrandMarkProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
@@ -18,10 +24,10 @@ export function BrandMark({ name, brandColor = '#1D4ED8', logoUrl, size = 'md' }
 
   const safeLogo = sanitizeImageUrl(logoUrl);
   const sizeClass =
-    size === 'sm' ? 'w-7 h-7 text-xs' : size === 'lg' ? 'w-11 h-11 text-base' : 'w-8 h-8 text-xs';
-  const iconClass = size === 'sm' ? 'w-3.5 h-3.5' : size === 'lg' ? 'w-5 h-5' : 'w-4 h-4';
+    size === 'sm' ? 'w-7 h-7 text-[11px]' : size === 'lg' ? 'w-11 h-11 text-base' : 'w-9 h-9 text-xs';
+  const radiusClass = size === 'sm' ? 'rounded-md' : size === 'lg' ? 'rounded-xl' : 'rounded-lg';
 
-  const initials = (name || 'V')
+  const initials = (name || 'VV')
     .trim()
     .split(/\s+/)
     .slice(0, 2)
@@ -35,18 +41,46 @@ export function BrandMark({ name, brandColor = '#1D4ED8', logoUrl, size = 'md' }
         alt={`Logo ${name}`}
         referrerPolicy="no-referrer"
         onError={() => setImgFailed(true)}
-        className={`${sizeClass} rounded-lg object-cover border border-slate-200 bg-white shrink-0`}
+        className={`${sizeClass} ${radiusClass} object-cover border border-slate-200/80 bg-white shrink-0`}
       />
+    );
+  }
+
+  // Bespoke interlocking V-chevron geometric mark for Venda Veículo platform emblem
+  const isPlatformEmblem =
+    variant === 'emblem' ||
+    name.trim().toLowerCase() === 'venda veículo' ||
+    name.trim().toLowerCase() === 'venda veiculo';
+
+  if (isPlatformEmblem) {
+    return (
+      <div
+        style={{ backgroundColor: brandColor || '#E6392A' }}
+        className={`${sizeClass} ${radiusClass} text-white flex items-center justify-center shrink-0`}
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 32 32" fill="none" className="w-[62%] h-[62%]">
+          <path
+            d="M4.5 7.5L13 24.5L16.2 18.2L10.9 7.5H4.5Z"
+            fill="currentColor"
+          />
+          <path
+            d="M16.4 7.5L21.1 16.9L25.6 7.5H28.5L19.4 25.5L16.2 19.1L13.1 7.5H16.4Z"
+            fill="currentColor"
+            fillOpacity="0.92"
+          />
+        </svg>
+      </div>
     );
   }
 
   return (
     <div
-      style={{ backgroundColor: brandColor || '#1D4ED8' }}
-      className={`${sizeClass} rounded-lg text-white font-display font-bold flex items-center justify-center shrink-0`}
+      style={{ backgroundColor: brandColor || '#E6392A' }}
+      className={`${sizeClass} ${radiusClass} text-white font-display font-bold tracking-tight flex items-center justify-center shrink-0`}
       aria-hidden="true"
     >
-      {initials || <Car className={iconClass} />}
+      {initials || 'VV'}
     </div>
   );
 }

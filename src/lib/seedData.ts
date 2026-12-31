@@ -9,7 +9,8 @@ import {
   normalizeAccessEmail,
 } from '../types/crm';
 
-export const SHOWROOM_IMAGE = '/src/assets/images/hero_showroom_login_1797880984340.jpg';
+export const SHOWROOM_IMAGE = '/src/assets/images/vendaveiculo_showroom_hero_1798659342615.jpg';
+export const SHOWROOM_BANNER_IMAGE = '/src/assets/images/vendaveiculo_editorial_banner_1798659344065.jpg';
 
 export async function seedDealershipDemoData(ownerId: string): Promise<string> {
   const prefix = ownerId.slice(0, 8);

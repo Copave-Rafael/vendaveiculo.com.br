@@ -228,7 +228,7 @@ export function NewLeadModal({
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+              className="px-4 py-2 text-sm font-semibold text-white bg-[#0B1220] rounded-lg hover:bg-[#162138] disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'Salvando...' : 'Criar lead'}
             </button>

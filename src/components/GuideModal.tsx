@@ -69,7 +69,7 @@ export function GuideModal({ open, dealershipName, aiName, onClose }: GuideModal
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer"
+            className="px-4 py-2 text-sm font-semibold text-white bg-[#0B1220] rounded-lg hover:bg-[#162138] cursor-pointer"
           >
             Entendi
           </button>

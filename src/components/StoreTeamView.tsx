@@ -35,7 +35,7 @@ const SPECIALTY_LABELS: Record<SellerSpecialty, string> = {
 
 export function StoreTeamView({
   dealershipName,
-  brandColor = '#1D4ED8',
+  brandColor = '#E6392A',
   sellers,
   sellersCanViewAllLeads,
   canManageAllRoles,
@@ -185,16 +185,16 @@ export function StoreTeamView({
                     className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-900 truncate">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="font-display text-sm font-bold text-[#0B1220] truncate">
                           {s.name}
                         </span>
-                        <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
-                          {MEMBER_ROLE_LABELS[role]}
+                        <span className="text-xs text-slate-500">
+                          · {MEMBER_ROLE_LABELS[role]}
                         </span>
                         {!s.active && (
-                          <span className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
-                            Acesso pausado
+                          <span className="text-xs font-medium text-amber-700">
+                            · Acesso pausado
                           </span>
                         )}
                       </div>

@@ -230,12 +230,12 @@ export interface SdrApiResponse {
 }
 
 export const BRAND_COLOR_PRESETS: { name: string; hex: string }[] = [
+  { name: 'Vermelho Corsa', hex: '#E6392A' },
+  { name: 'Obsidiana', hex: '#0B1220' },
   { name: 'Azul Royal', hex: '#1D4ED8' },
-  { name: 'Grafite', hex: '#0F172A' },
   { name: 'Verde Esmeralda', hex: '#047857' },
-  { name: 'Azul Petróleo', hex: '#0E7490' },
-  { name: 'Bordô', hex: '#9F1239' },
-  { name: 'Âmbar Escuro', hex: '#B45309' },
+  { name: 'Bordô Clássico', hex: '#881337' },
+  { name: 'Âmbar Nobre', hex: '#B45309' },
 ];
 
 export const FUNNEL_STAGES: { id: FunnelStage; label: string; shortLabel: string; hint: string }[] = [
@@ -282,7 +282,7 @@ export const CONNECTION_LABELS: Record<ConnectionState, string> = {
 };
 
 export const DEFAULT_STORE_SETTINGS: Omit<StoreSettings, 'ownerId' | 'createdAt' | 'updatedAt'> = {
-  dealershipName: 'Veloce CRM',
+  dealershipName: 'Venda Veículo',
   address: 'Av. Paulista, 1840 — Jardins, São Paulo - SP',
   businessHours: 'Seg–Sex 8h30–19h · Sáb 9h–16h',
   aiName: 'Lia',

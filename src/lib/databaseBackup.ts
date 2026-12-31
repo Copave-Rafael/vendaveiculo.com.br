@@ -77,7 +77,7 @@ export function buildDatabaseBackupPayload(
   return {
     version: DATABASE_BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
-    sourceProjectId: sourceProjectId || 'veloce-crm',
+    sourceProjectId: sourceProjectId || 'venda-veiculo',
     dealerships: dealerships.map((d) => ({
       legacyKey: d.id,
       name: d.name,

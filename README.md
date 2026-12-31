@@ -1,4 +1,4 @@
-# Veloce CRM — Guia de Build e Deploy (Node.js / Hostinger)
+# Venda Veículo — Guia de Build e Deploy (Node.js / Hostinger)
 
 Aplicação full-stack multi-concessionárias com atendimento SDR por IA, funil Kanban, estoque e agenda.
 

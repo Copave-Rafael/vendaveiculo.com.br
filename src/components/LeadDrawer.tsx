@@ -157,7 +157,7 @@ export function LeadDrawer({
             <button
               type="button"
               onClick={() => onOpenInbox(lead)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#E6392A] rounded-lg hover:bg-[#C82B1E] transition-colors cursor-pointer"
             >
               <MessageSquare className="w-3.5 h-3.5" />
               Abrir chat WhatsApp
@@ -244,7 +244,7 @@ export function LeadDrawer({
                 <button
                   type="button"
                   onClick={() => void handleSchedule()}
-                  className="px-3 py-1.5 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-semibold text-white bg-[#E6392A] rounded-lg hover:bg-[#C82B1E] cursor-pointer"
                 >
                   Confirmar visita
                 </button>
@@ -431,7 +431,7 @@ export function LeadDrawer({
               type="button"
               onClick={() => void handleSave()}
               disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-60 transition-colors cursor-pointer"
+              className="px-4 py-2 text-sm font-semibold text-white bg-[#0B1220] rounded-lg hover:bg-[#162138] disabled:opacity-60 transition-colors cursor-pointer"
             >
               {saving ? 'Salvando...' : 'Salvar alterações'}
             </button>

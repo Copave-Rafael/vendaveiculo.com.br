@@ -47,7 +47,7 @@ export function InboxView({
   sellers,
   settings,
   aiFaq,
-  brandColor = '#1D4ED8',
+  brandColor = '#E6392A',
   onSendMessage,
   onApplySdrResult,
   onToggleAi,
@@ -287,7 +287,7 @@ export function InboxView({
                   type="button"
                   onClick={() => onSelectLead(lead.id)}
                   className={`w-full text-left px-4 py-3 transition-colors cursor-pointer ${
-                    isSelected ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                    isSelected ? 'bg-[#F6F7F8] font-medium' : 'hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -490,7 +490,7 @@ export function InboxView({
                   type="button"
                   disabled={!draft.trim() || sending || runningAi}
                   onClick={() => void handleSend()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-[#0B1220] rounded-lg hover:bg-[#162138] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                   Enviar
