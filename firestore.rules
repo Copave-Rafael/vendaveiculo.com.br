@@ -360,7 +360,7 @@ service cloud.firestore {
         && !isMasterAdminEmailValue(email)
         && (
           isAdmin()
-          || (isManagerOf(existing().dealershipId) && existing().memberRole == 'vendedor')
+          || (resource != null && isManagerOf(existing().dealershipId) && existing().memberRole == 'vendedor')
         );
     }
 

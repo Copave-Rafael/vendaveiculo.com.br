@@ -329,6 +329,27 @@ const sdrResponseJsonSchema = {
   required: ['reply', 'action', 'suggestedStage', 'extractedLead', 'appointment'],
 };
 
+const sdrOutputSchema = z.object({
+  reply: z.string().min(1).max(2000),
+  action: z.enum(['continue', 'schedule_visit', 'handoff_human']),
+  suggestedStage: z.enum(['atendimento_ia', 'qualificado', 'visita_agendada', 'negociacao']),
+  extractedLead: z.object({
+    interestType: z.enum(['indefinido', 'novo', 'seminovo']),
+    vehicleModel: z.string().max(120),
+    budget: z.number().min(0).max(50000000),
+    paymentMethod: z.string().max(80),
+    tradeIn: z.string().max(160),
+    summary: z.string().max(1000),
+  }),
+  appointment: z.object({
+    shouldCreate: z.boolean(),
+    type: z.enum(['visita', 'test_drive', 'reuniao', 'avaliacao_usado']),
+    date: z.string().max(20),
+    time: z.string().max(10),
+    notes: z.string().max(500),
+  }),
+});
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
@@ -361,8 +382,19 @@ async function startServer() {
     });
   });
 
-  // Health & integration readiness status (never returns secret values)
-  app.get('/api/whatsapp/status', (_req: Request, res: Response) => {
+  // Health & integration readiness status (authenticated CRM members only; never returns secrets)
+  app.get('/api/whatsapp/status', async (req: Request, res: Response) => {
+    const caller = await verifyFirebaseBearerToken(req);
+    if (!caller || !caller.emailVerified) {
+      res.status(401).json({ error: 'Não autorizado.' });
+      return;
+    }
+    const rawToken = (req.header('authorization') || '').slice(7).trim();
+    const authorized = await isAuthorizedCrmCaller(caller, rawToken);
+    if (!authorized) {
+      res.status(403).json({ error: 'Sem permissão.' });
+      return;
+    }
     res.json({
       webhookPath: '/api/webhooks/whatsapp',
       metaConfigured: Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
@@ -494,8 +526,12 @@ async function startServer() {
         return;
       }
 
-      const result = JSON.parse(rawOutput);
-      res.json(result);
+      const parsedResult = sdrOutputSchema.safeParse(JSON.parse(rawOutput));
+      if (!parsedResult.success) {
+        res.status(502).json({ error: 'A IA retornou um formato inesperado. Tente novamente.' });
+        return;
+      }
+      res.json(parsedResult.data);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       if (msg === 'GEMINI_API_KEY_MISSING') {
@@ -607,6 +643,11 @@ async function startServer() {
     }
   });
 
+  // Return JSON 404 for unknown API routes instead of SPA index.html
+  app.all('/api/*', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'Rota de API não encontrada.' });
+  });
+
   // Frontend middleware / static serving
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
@@ -626,7 +667,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Veloce CRM rodando na porta ${PORT}`);
+    console.log(`Venda Veículo rodando na porta ${PORT}`);
   });
 }
 

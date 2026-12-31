@@ -7,6 +7,7 @@ import {
   Columns3,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   MessageSquare,
   Plus,
@@ -16,7 +17,11 @@ import {
   X,
 } from 'lucide-react';
 import {
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
   type User,
@@ -141,10 +146,14 @@ function CrmWorkspace() {
   const [accessErrorCode, setAccessErrorCode] = useState('');
   const [recheckingAccess, setRecheckingAccess] = useState(false);
   const [memberAccess, setMemberAccess] = useState<AccessDirectoryEntry | null>(null);
+  const [emailVerifiedState, setEmailVerifiedState] = useState(false);
+  const [verificationCooldown, setVerificationCooldown] = useState(0);
+  const [verificationNotice, setVerificationNotice] = useState('');
+  const [checkingVerification, setCheckingVerification] = useState(false);
   const syncedCollaboratorsRef = useRef(false);
 
   const isMasterAdmin = Boolean(
-    user?.emailVerified && isMasterAdminEmail(user.email)
+    user && emailVerifiedState && isMasterAdminEmail(user.email)
   );
 
   const isStoreManager = Boolean(
@@ -165,25 +174,27 @@ function CrmWorkspace() {
   };
 
   useEffect(() => {
+    if (verificationCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setVerificationCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [verificationCooldown]);
+
+  useEffect(() => {
     void testConnection();
     const unsub = onAuthStateChanged(auth, (currentUser) => {
-      if (currentUser && !currentUser.emailVerified) {
-        setAuthError(
-          'Seu e-mail ainda não foi verificado pelo Google. Use uma conta Google verificada para acessar o sistema.'
-        );
-        setUser(null);
-        setAuthReady(true);
-        void signOut(auth);
-        return;
-      }
       setUser(currentUser);
+      const verified = Boolean(currentUser?.emailVerified);
+      setEmailVerifiedState(verified);
       setAuthReady(true);
-      if (currentUser) {
+      if (currentUser && verified) {
         setAuthError('');
-        const isAdmin =
-          Boolean(currentUser.emailVerified) &&
-          isMasterAdminEmail(currentUser.email);
+        setVerificationNotice('');
+        const isAdmin = isMasterAdminEmail(currentUser.email);
         setAppMode(isAdmin ? 'admin' : 'crm');
+      } else if (!currentUser) {
+        setVerificationNotice('');
       }
     });
     return unsub;
@@ -191,7 +202,7 @@ function CrmWorkspace() {
 
   // Resolve collaborator RBAC membership from /accessDirectory/{email}
   useEffect(() => {
-    if (!authReady || !user) {
+    if (!authReady || !user || !emailVerifiedState) {
       setMemberAccess(null);
       setAccessStatus('checking');
       setAccessErrorCode('');
@@ -248,7 +259,7 @@ function CrmWorkspace() {
       }
     );
     return unsub;
-  }, [authReady, user?.uid, user?.email, isMasterAdmin]);
+  }, [authReady, user?.uid, user?.email, emailVerifiedState, isMasterAdmin]);
 
   const handleRecheckAccess = async () => {
     if (!user || isMasterAdmin) return;
@@ -641,9 +652,11 @@ function CrmWorkspace() {
             })
           );
         }
-        for (const aDoc of accessSnap.docs) {
-          if (!validEmails.has(aDoc.id)) {
-            ops.push((b) => b.delete(aDoc.ref));
+        if (sellers.length < 200) {
+          for (const aDoc of accessSnap.docs) {
+            if (!validEmails.has(aDoc.id)) {
+              ops.push((b) => b.delete(aDoc.ref));
+            }
           }
         }
 
@@ -709,7 +722,7 @@ function CrmWorkspace() {
     };
   }, [activeDealership, settings]);
 
-  const brandColor = activeDealership?.brandColor || '#E6392A';
+  const brandColor = activeDealership?.brandColor || '#047857';
   const brandName = activeDealership?.name || settings.dealershipName || 'Venda Veículo';
   const brandLogo = activeDealership?.logoUrl || '';
 
@@ -731,15 +744,17 @@ function CrmWorkspace() {
   };
 
   // Auth handlers
+  const getAuthErrorCode = (err: unknown): string =>
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code || '')
+      : '';
+
   const handleSignIn = async () => {
     setAuthError('');
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err: unknown) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code || '')
-          : '';
+      const code = getAuthErrorCode(err);
       console.error('Auth sign-in error:', code, err);
       if (code === 'auth/popup-blocked') {
         setAuthError(
@@ -749,7 +764,7 @@ function CrmWorkspace() {
         setAuthError('A janela de login foi fechada antes de concluir. Tente novamente.');
       } else if (code === 'auth/unauthorized-domain') {
         setAuthError(
-          'Este domínio ainda não está autorizado na autenticação do Firebase. Contate o administrador.'
+          'Este domínio ainda não está autorizado na autenticação do Firebase. Contate a administração.'
         );
       } else if (code === 'auth/operation-not-allowed') {
         setAuthError('O login com Google não está ativado neste projeto Firebase.');
@@ -765,12 +780,151 @@ function CrmWorkspace() {
     }
   };
 
+  const handleEmailSignIn = async (email: string, password: string) => {
+    setAuthError('');
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      if (!cred.user.emailVerified) {
+        setVerificationNotice(
+          'Confirme o link enviado para o seu e-mail antes de acessar o painel.'
+        );
+      }
+    } catch (err: unknown) {
+      const code = getAuthErrorCode(err);
+      console.error('Email sign-in error:', code, err);
+      if (
+        code === 'auth/invalid-credential' ||
+        code === 'auth/user-not-found' ||
+        code === 'auth/wrong-password'
+      ) {
+        setAuthError('E-mail ou senha inválidos. Verifique os dados e tente novamente.');
+      } else if (code === 'auth/invalid-email') {
+        setAuthError('Informe um endereço de e-mail válido.');
+      } else if (code === 'auth/too-many-requests') {
+        setAuthError(
+          'Muitas tentativas seguidas. Aguarde alguns minutos ou use "Esqueci minha senha".'
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError(
+          'O acesso por e-mail e senha ainda não foi ativado no painel do Firebase Authentication.'
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setAuthError('Falha de rede ao conectar. Verifique sua conexão e tente novamente.');
+      } else {
+        setAuthError('Não foi possível entrar agora. Tente novamente em instantes.');
+      }
+    }
+  };
+
+  const handleEmailSignUp = async (email: string, password: string) => {
+    setAuthError('');
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      await sendEmailVerification(cred.user);
+      setVerificationCooldown(60);
+      setVerificationNotice(
+        'Enviamos um link de confirmação para o seu e-mail. Abra sua caixa de entrada (e confira o spam).'
+      );
+    } catch (err: unknown) {
+      const code = getAuthErrorCode(err);
+      console.error('Email sign-up error:', code, err);
+      if (code === 'auth/email-already-in-use') {
+        setAuthError(
+          'Este e-mail já possui uma senha cadastrada. Use a aba "Já tenho senha" ou clique em "Esqueci minha senha".'
+        );
+      } else if (code === 'auth/weak-password') {
+        setAuthError('Escolha uma senha mais forte (mínimo de 8 caracteres).');
+      } else if (code === 'auth/invalid-email') {
+        setAuthError('Informe um endereço de e-mail válido.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError(
+          'O acesso por e-mail e senha ainda não foi ativado no painel do Firebase Authentication.'
+        );
+      } else if (code === 'auth/too-many-requests') {
+        setAuthError('Muitas solicitações seguidas. Aguarde alguns minutos e tente novamente.');
+      } else {
+        setAuthError('Não foi possível concluir o primeiro acesso agora. Tente novamente.');
+      }
+    }
+  };
+
+  const handlePasswordReset = async (email: string): Promise<boolean> => {
+    setAuthError('');
+    try {
+      await sendPasswordResetEmail(auth, email.trim().toLowerCase());
+      return true;
+    } catch (err: unknown) {
+      const code = getAuthErrorCode(err);
+      console.error('Password reset error:', code, err);
+      if (code === 'auth/user-not-found') {
+        // Return generic success to prevent account enumeration
+        return true;
+      }
+      if (code === 'auth/invalid-email') {
+        setAuthError('Informe um endereço de e-mail válido.');
+      } else if (code === 'auth/too-many-requests') {
+        setAuthError('Muitas solicitações seguidas. Aguarde alguns minutos e tente novamente.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError(
+          'O acesso por e-mail e senha ainda não foi ativado no painel do Firebase Authentication.'
+        );
+      } else {
+        setAuthError('Não foi possível enviar o link agora. Tente novamente.');
+      }
+      return false;
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!auth.currentUser || verificationCooldown > 0) return;
+    setVerificationNotice('');
+    try {
+      await sendEmailVerification(auth.currentUser);
+      setVerificationCooldown(60);
+      setVerificationNotice('Novo link de confirmação enviado. Confira sua caixa de entrada e o spam.');
+    } catch (err: unknown) {
+      const code = getAuthErrorCode(err);
+      console.error('Resend verification error:', code, err);
+      if (code === 'auth/too-many-requests') {
+        setVerificationNotice('Aguarde alguns minutos antes de solicitar um novo e-mail.');
+      } else {
+        setVerificationNotice('Não foi possível reenviar agora. Tente novamente em instantes.');
+      }
+    }
+  };
+
+  const handleRefreshEmailVerification = async () => {
+    if (!auth.currentUser) return;
+    setCheckingVerification(true);
+    setVerificationNotice('');
+    try {
+      await auth.currentUser.reload();
+      await auth.currentUser.getIdToken(true);
+      if (auth.currentUser.emailVerified) {
+        setEmailVerifiedState(true);
+        const isAdmin = isMasterAdminEmail(auth.currentUser.email);
+        setAppMode(isAdmin ? 'admin' : 'crm');
+      } else {
+        setVerificationNotice(
+          'O link ainda não foi confirmado. Clique no link recebido no seu e-mail e tente novamente.'
+        );
+      }
+    } catch (err) {
+      console.error('Refresh verification error:', err);
+      setVerificationNotice('Não foi possível checar agora. Verifique sua conexão e tente novamente.');
+    } finally {
+      setCheckingVerification(false);
+    }
+  };
+
   const handleSignOut = async () => {
     setActiveDealershipId('');
     setSection('overview');
     setDrawerLeadId(null);
     setInboxLeadId(null);
     setMemberAccess(null);
+    setEmailVerifiedState(false);
+    setVerificationNotice('');
     setAccessChecked(false);
     await signOut(auth);
   };
@@ -844,7 +998,7 @@ function CrmWorkspace() {
       setInboxLeadId(null);
       showToast('Todos os cadastros foram limpos e resetados.');
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, 'reset-all');
+      console.error('Erro ao resetar cadastros:', err);
       showToast('Não foi possível concluir a limpeza. Tente novamente.');
     } finally {
       setResetting(false);
@@ -914,6 +1068,7 @@ function CrmWorkspace() {
           aiFaq: d.aiFaq,
           qualificationQuestions: d.qualificationQuestions,
           roundRobinIndex: d.roundRobinIndex || 0,
+          sellersCanViewAllLeads: d.sellersCanViewAllLeads !== false,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -1023,15 +1178,19 @@ function CrmWorkspace() {
 
       for (const colName of ['appointments', 'vehicles', 'whatsappChannels', 'sellers']) {
         const snap = await getDocs(query(collection(db, colName), where('dealershipId', '==', id)));
-        snap.forEach((d) => {
+        for (const d of snap.docs) {
           refsToDelete.push(d.ref);
           if (colName === 'sellers') {
             const cleanEmail = normalizeAccessEmail(String(d.data()?.email || ''));
             if (isValidAccessEmail(cleanEmail) && !isMasterAdminEmail(cleanEmail)) {
-              refsToDelete.push(doc(db, 'accessDirectory', cleanEmail));
+              const accessRef = doc(db, 'accessDirectory', cleanEmail);
+              const accessSnap = await getDoc(accessRef);
+              if (accessSnap.exists()) {
+                refsToDelete.push(accessRef);
+              }
             }
           }
-        });
+        }
       }
 
       refsToDelete.push(doc(db, 'dealerships', id));
@@ -1047,7 +1206,8 @@ function CrmWorkspace() {
       if (activeDealershipId === id) setActiveDealershipId('');
       showToast('Concessionária e todos os vínculos removidos do banco.');
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `dealerships/${id}`);
+      console.error('Erro ao excluir concessionária:', err);
+      showToast('Não foi possível excluir a concessionária. Tente novamente.');
     }
   };
 
@@ -1382,7 +1542,8 @@ function CrmWorkspace() {
       await batch.commit();
       showToast(active ? 'Acesso do colaborador reativado.' : 'Acesso do colaborador pausado.');
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `sellers/${sellerId}`);
+      console.error('Erro ao alterar status do colaborador:', err);
+      showToast('Não foi possível atualizar o status do colaborador. Tente novamente.');
     }
   };
 
@@ -1411,12 +1572,17 @@ function CrmWorkspace() {
       }
       const cleanEmail = normalizeAccessEmail(target.email);
       if (isValidAccessEmail(cleanEmail) && !isMasterAdminEmail(cleanEmail)) {
-        batch.delete(doc(db, 'accessDirectory', cleanEmail));
+        const accessRef = doc(db, 'accessDirectory', cleanEmail);
+        const accessSnap = await getDoc(accessRef);
+        if (accessSnap.exists()) {
+          batch.delete(accessRef);
+        }
       }
       await batch.commit();
       showToast('Colaborador removido do sistema e do banco de dados.');
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `sellers/${sellerId}`);
+      console.error('Erro ao excluir colaborador:', err);
+      showToast('Não foi possível excluir o colaborador. Tente novamente.');
     }
   };
 
@@ -1884,11 +2050,11 @@ function CrmWorkspace() {
     }
   };
 
-  // Loading gate (wait for auth and collaborator RBAC lookup)
-  if (!authReady || (user && !accessChecked)) {
+  // Loading gate (wait for auth and verified collaborator RBAC lookup)
+  if (!authReady || (user && emailVerifiedState && !accessChecked)) {
     return (
-      <div className="min-h-screen bg-[#0B1220] flex flex-col items-center justify-center gap-4 p-6">
-        <BrandMark name="Venda Veículo" brandColor="#E6392A" size="lg" variant="emblem" />
+      <div className="min-h-screen bg-[#090E12] flex flex-col items-center justify-center gap-4 p-6">
+        <BrandMark name="Venda Veículo" brandColor="#047857" size="lg" variant="emblem" surface="dark" />
         <p className="font-display text-sm font-medium text-slate-300 tracking-wide">
           Carregando Venda Veículo...
         </p>
@@ -1901,23 +2067,92 @@ function CrmWorkspace() {
     return (
       <LoginView
         brandName="Venda Veículo"
-        brandColor="#E6392A"
+        brandColor="#047857"
         onSignIn={handleSignIn}
+        onEmailSignIn={handleEmailSignIn}
+        onEmailSignUp={handleEmailSignUp}
+        onPasswordReset={handlePasswordReset}
         errorMessage={authError}
+        onClearError={() => setAuthError('')}
       />
     );
   }
 
-  // Unlinked or paused Google account gate
+  // Mandatory e-mail verification gate (for email/password accounts before first access)
+  if (!emailVerifiedState) {
+    return (
+      <div className="min-h-screen bg-[#F6F8F7] flex items-center justify-center p-6">
+        <div className="bg-white border border-[#E2E7E5] rounded-2xl max-w-md w-full p-8 text-center space-y-5">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#047857] flex items-center justify-center mx-auto">
+            <Mail className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="font-display text-xl font-bold text-[#090E12]">
+              Confirme seu e-mail
+            </h1>
+            <p className="text-sm text-slate-600 leading-relaxed mt-2">
+              Enviamos um link de confirmação para{' '}
+              <span className="font-medium text-[#090E12] break-all">{user.email}</span>.
+              Clique nele para liberar a verificação de acesso.
+            </p>
+            <p className="text-xs text-slate-500 leading-relaxed mt-2">
+              Não encontrou? Confira a pasta de spam ou lixo eletrônico.
+            </p>
+          </div>
+
+          {verificationNotice && (
+            <div
+              role="status"
+              className="p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-xs text-emerald-900 leading-relaxed"
+            >
+              {verificationNotice}
+            </div>
+          )}
+
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              disabled={checkingVerification}
+              onClick={() => void handleRefreshEmailVerification()}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#047857] rounded-xl hover:bg-[#065F46] disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${checkingVerification ? 'animate-spin' : ''}`} />
+              {checkingVerification ? 'Verificando...' : 'Já confirmei — entrar agora'}
+            </button>
+            <button
+              type="button"
+              disabled={verificationCooldown > 0}
+              onClick={() => void handleResendVerification()}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#090E12] bg-white border border-[#E2E7E5] rounded-xl hover:bg-[#F6F8F7] disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              {verificationCooldown > 0
+                ? `Reenviar link em ${verificationCooldown}s`
+                : 'Reenviar e-mail de confirmação'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-600 hover:text-[#090E12] transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sair e trocar conta
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Unlinked or paused account gate
   if (!isMasterAdmin && !memberAccess) {
     return (
-      <div className="min-h-screen bg-[#F6F7F8] flex items-center justify-center p-6">
-        <div className="bg-white border border-[#E4E7EC] rounded-2xl max-w-md w-full p-8 text-center space-y-5">
+      <div className="min-h-screen bg-[#F6F8F7] flex items-center justify-center p-6">
+        <div className="bg-white border border-[#E2E7E5] rounded-2xl max-w-md w-full p-8 text-center space-y-5">
           <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
             <ShieldAlert className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="font-display text-xl font-bold text-[#0B1220]">
+            <h1 className="font-display text-xl font-bold text-[#090E12]">
               {accessStatus === 'paused'
                 ? 'Acesso pausado'
                 : accessStatus === 'error'
@@ -1927,25 +2162,25 @@ function CrmWorkspace() {
             <p className="text-sm text-slate-600 leading-relaxed mt-2">
               {accessStatus === 'paused' ? (
                 <>
-                  O e-mail <span className="font-medium text-[#0B1220] break-all">{user.email}</span> está cadastrado, mas o acesso está pausado no momento.
+                  O e-mail <span className="font-medium text-[#090E12] break-all">{user.email}</span> está cadastrado, mas o acesso está pausado no momento.
                 </>
               ) : accessStatus === 'error' ? (
                 <>
-                  Houve uma falha ao consultar a liberação de <span className="font-medium text-[#0B1220] break-all">{user.email}</span> no banco de dados
+                  Houve uma falha ao consultar a liberação de <span className="font-medium text-[#090E12] break-all">{user.email}</span> no banco de dados
                   {accessErrorCode ? ` (${accessErrorCode})` : ''}.
                 </>
               ) : (
                 <>
-                  O e-mail <span className="font-medium text-[#0B1220] break-all">{user.email}</span> ainda não está vinculado a uma concessionária ativa no banco de dados.
+                  O e-mail <span className="font-medium text-[#090E12] break-all">{user.email}</span> ainda não está vinculado a uma concessionária ativa no banco de dados.
                 </>
               )}
             </p>
             <p className="text-xs text-slate-500 leading-relaxed mt-2">
               {accessStatus === 'paused'
-                ? 'Peça ao gerente da sua loja ou ao administrador geral para reativar seu acesso na aba Equipe.'
+                ? 'Peça à gestão da loja ou à administração geral para reativar seu acesso na aba Equipe.'
                 : accessStatus === 'error'
-                  ? 'Verifique sua conexão e tente novamente. Se persistir, avise o administrador geral.'
-                  : 'Confirme se o e-mail exato acima está salvo na aba Equipe pelo gerente da sua loja ou administrador geral.'}
+                  ? 'Verifique sua conexão e tente novamente. Se persistir, avise a administração geral.'
+                  : 'Confirme se o e-mail exato acima está salvo na aba Equipe pela gestão da loja ou administração geral.'}
             </p>
           </div>
           <div className="space-y-2.5">
@@ -1953,7 +2188,7 @@ function CrmWorkspace() {
               type="button"
               disabled={recheckingAccess}
               onClick={() => void handleRecheckAccess()}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#0B1220] bg-white border border-[#E4E7EC] rounded-xl hover:bg-[#F6F7F8] disabled:opacity-60 transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#090E12] bg-white border border-[#E2E7E5] rounded-xl hover:bg-[#F6F8F7] disabled:opacity-60 transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${recheckingAccess ? 'animate-spin' : ''}`} />
               {recheckingAccess ? 'Consultando banco...' : 'Verificar acesso novamente'}
@@ -1961,10 +2196,10 @@ function CrmWorkspace() {
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#0B1220] rounded-xl hover:bg-[#162138] transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#090E12] rounded-xl hover:bg-[#162138] transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
-              Sair e trocar conta Google
+              Sair e trocar conta
             </button>
           </div>
         </div>
@@ -2025,7 +2260,7 @@ function CrmWorkspace() {
   const activeNav = NAV_ITEMS.find((i) => i.id === section) || NAV_ITEMS[0];
 
   const SidebarContent = (
-    <div className="h-full flex flex-col justify-between bg-[#0B1220] text-slate-200">
+    <div className="h-full flex flex-col justify-between bg-[#090E12] text-slate-200">
       <div className="overflow-y-auto obsidian-scroll">
         <div className="px-5 h-16 border-b border-white/10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -2035,6 +2270,7 @@ function CrmWorkspace() {
               logoUrl={brandLogo}
               size="md"
               variant={brandLogo ? 'default' : 'emblem'}
+              surface="dark"
             />
             <span className="font-display text-[15px] font-bold tracking-tight text-white truncate">
               {brandName}
@@ -2060,7 +2296,7 @@ function CrmWorkspace() {
               }}
               className="w-full inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-200 bg-white/[0.06] border border-white/10 rounded-lg hover:bg-white/[0.12] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#E6392A]" />
+              <ArrowLeft className="w-3.5 h-3.5 text-[#34D399]" />
               Portal de Gestão
             </button>
           </div>
@@ -2366,6 +2602,7 @@ function CrmWorkspace() {
       <LeadDrawer
         lead={drawerLead}
         sellers={scopedSellers}
+        brandColor={brandColor}
         canDelete={Boolean(drawerLead && (isMasterAdmin || isStoreManager || drawerLead.ownerId === user.uid))}
         onClose={() => setDrawerLeadId(null)}
         onSave={handleSaveLead}

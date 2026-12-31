@@ -25,6 +25,9 @@ import {
   FIELD_LIMITS,
   MEMBER_ROLE_LABELS,
   PROVIDER_LABELS,
+  isMasterAdminEmail,
+  isValidAccessEmail,
+  normalizeAccessEmail,
   type AdminTab,
   type AiTone,
   type ChannelDepartment,
@@ -180,7 +183,9 @@ export function AdminPortalView({
   const [memberHours, setMemberHours] = useState('Seg–Sex 9h–18h');
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [memberError, setMemberError] = useState('');
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDeleteDealerId, setConfirmDeleteDealerId] = useState<string | null>(null);
+  const [confirmDeleteMemberId, setConfirmDeleteMemberId] = useState<string | null>(null);
+  const [confirmDeleteChannelId, setConfirmDeleteChannelId] = useState<string | null>(null);
 
   // WhatsApp & APIs form
   const [webhookStatus, setWebhookStatus] = useState<WebhookStatus | null>(null);
@@ -251,16 +256,25 @@ export function AdminPortalView({
 
   useEffect(() => {
     let mounted = true;
-    fetch('/api/whatsapp/status')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
+    const loadStatus = async () => {
+      try {
+        const idToken = await auth.currentUser?.getIdToken();
+        if (!idToken) return;
+        const r = await fetch('/api/whatsapp/status', {
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (!r.ok) return;
+        const d = await r.json();
         if (mounted && d) setWebhookStatus(d as WebhookStatus);
-      })
-      .catch(() => {});
+      } catch {
+        // ignore status fetch error
+      }
+    };
+    void loadStatus();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [tab]);
 
   const webhookUrl = `${window.location.origin}/api/webhooks/whatsapp`;
 
@@ -362,7 +376,7 @@ export function AdminPortalView({
             tradeIn: '',
           },
           messages: nextHistory,
-          inventory: (dealerVehicles.length > 0 ? dealerVehicles : vehicles).slice(0, 30).map((v) => ({
+          inventory: dealerVehicles.slice(0, 50).map((v) => ({
             id: v.id,
             title: v.title,
             brand: v.brand,
@@ -423,11 +437,11 @@ export function AdminPortalView({
   }, [sellers, teamFilterDealer]);
 
   return (
-    <div className="min-h-screen bg-[#F6F7F8] flex flex-col">
-      {/* Top master command bar (Obsidian showroom elegance) */}
-      <header className="bg-[#0B1220] border-b border-white/10 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sticky top-0 z-30">
+    <div className="min-h-screen bg-[#F6F8F7] flex flex-col">
+      {/* Top master command bar (Carbon Obsidian elegance) */}
+      <header className="bg-[#090E12] border-b border-white/10 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sticky top-0 z-30">
         <div className="flex items-center gap-2.5 min-w-0">
-          <BrandMark name="Venda Veículo" brandColor="#E6392A" size="sm" variant="emblem" />
+          <BrandMark name="Venda Veículo" brandColor="#047857" size="sm" variant="emblem" surface="dark" />
           <span className="font-display text-base font-bold text-white whitespace-nowrap shrink-0 tracking-tight">
             Venda Veículo
           </span>
@@ -443,7 +457,7 @@ export function AdminPortalView({
                 onClick={() => setTab(t.id)}
                 className={`h-full inline-flex items-center whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                   active
-                    ? 'text-white border-[#E6392A]'
+                    ? 'text-white border-[#34D399]'
                     : 'text-slate-400 border-transparent hover:text-white'
                 }`}
               >
@@ -457,7 +471,7 @@ export function AdminPortalView({
           <button
             type="button"
             onClick={() => setShowNewDealerModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#E6392A] rounded-lg hover:bg-[#C82B1E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#090E12] bg-[#34D399] rounded-lg hover:bg-[#6EE7B7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">Nova concessionária</span>
@@ -476,7 +490,7 @@ export function AdminPortalView({
       </header>
 
       {/* Mobile / Tablet horizontal tab strip */}
-      <div className="lg:hidden bg-[#0B1220] border-b border-white/10 overflow-x-auto kanban-scroll">
+      <div className="lg:hidden bg-[#090E12] border-b border-white/10 overflow-x-auto kanban-scroll">
         <div className="flex items-center gap-1 px-4 py-2 min-w-max">
           {ADMIN_TABS.map((t) => {
             const Icon = t.icon;
@@ -487,7 +501,7 @@ export function AdminPortalView({
                 type="button"
                 onClick={() => setTab(t.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
-                  active ? 'bg-[#E6392A] text-white' : 'text-slate-300 hover:bg-white/10'
+                  active ? 'bg-[#34D399] text-[#090E12]' : 'text-slate-300 hover:bg-white/10'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -540,51 +554,6 @@ export function AdminPortalView({
           </div>
         </div>
 
-        {/* Global reset action (inline confirmation, Master Admin only) */}
-        {(dealerships.length > 0 || sellers.length > 0 || leads.length > 0 || vehicles.length > 0 || channels.length > 0) && (
-          <div className="bg-white border border-slate-200 rounded-xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-xs text-slate-600">
-              {confirmReset
-                ? 'Confirma a exclusão permanente de todas as concessionárias, equipe, estoque, leads, conversas, agendamentos e canais?'
-                : 'Limpeza administrativa: apaga todos os cadastros atuais para reiniciar do zero.'}
-            </p>
-            <div className="flex items-center gap-2 shrink-0">
-              {confirmReset ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    disabled={resetting}
-                    className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await onResetAllData();
-                      setConfirmReset(false);
-                    }}
-                    disabled={resetting}
-                    className="px-3 py-1.5 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60 cursor-pointer"
-                  >
-                    {resetting ? 'Limpando...' : 'Confirmar limpeza'}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 whitespace-nowrap cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Resetar cadastros
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* Empty state CTA */}
         {dealerships.length === 0 && (
           <div className="bg-white border border-[#E4E7EC] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -600,7 +569,7 @@ export function AdminPortalView({
               type="button"
               onClick={() => void onSeedDemo()}
               disabled={seeding}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#E6392A] rounded-lg hover:bg-[#C82B1E] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#047857] rounded-lg hover:bg-[#065F46] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
               {seeding ? 'Carregando...' : 'Carregar lojas de exemplo'}
@@ -635,14 +604,36 @@ export function AdminPortalView({
                           </p>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => void onDeleteDealership(d.id)}
-                        title="Excluir concessionária"
-                        className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {confirmDeleteDealerId === d.id ? (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setConfirmDeleteDealerId(null);
+                              await onDeleteDealership(d.id);
+                            }}
+                            className="px-2 py-1 text-[11px] font-semibold text-white bg-red-600 rounded hover:bg-red-700 cursor-pointer"
+                          >
+                            Excluir
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteDealerId(null)}
+                            className="px-2 py-1 text-[11px] text-slate-600 hover:text-slate-900 cursor-pointer"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteDealerId(d.id)}
+                          title="Excluir concessionária"
+                          className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
 
                     <p className="mt-4 text-xs text-slate-500 line-clamp-2">
@@ -673,7 +664,7 @@ export function AdminPortalView({
                     <button
                       type="button"
                       onClick={() => onEnterDealershipCrm(d.id)}
-                      style={{ backgroundColor: d.brandColor || '#E6392A' }}
+                      style={{ backgroundColor: d.brandColor || '#047857' }}
                       className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white rounded-lg hover:opacity-95 whitespace-nowrap cursor-pointer"
                     >
                       Abrir painel da loja
@@ -790,22 +781,42 @@ export function AdminPortalView({
                           >
                             {s.active ? 'Ativo na fila' : 'Pausado'}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (editingMemberId === s.id) {
-                                setEditingMemberId(null);
-                                setMemberName('');
-                                setMemberEmail('');
-                                setMemberPhone('');
-                              }
-                              void onDeleteSeller(s.id);
-                            }}
-                            title="Remover usuário"
-                            className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {confirmDeleteMemberId === s.id ? (
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (editingMemberId === s.id) {
+                                    setEditingMemberId(null);
+                                    setMemberName('');
+                                    setMemberEmail('');
+                                    setMemberPhone('');
+                                  }
+                                  setConfirmDeleteMemberId(null);
+                                  void onDeleteSeller(s.id);
+                                }}
+                                className="px-2 py-1 text-[11px] font-semibold text-white bg-red-600 rounded hover:bg-red-700 cursor-pointer"
+                              >
+                                Confirmar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteMemberId(null)}
+                                className="px-2 py-1 text-[11px] text-slate-600 hover:text-slate-900 cursor-pointer"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteMemberId(s.id)}
+                              title="Remover usuário"
+                              className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -819,13 +830,26 @@ export function AdminPortalView({
                 e.preventDefault();
                 setMemberError('');
                 const cleanName = memberName.trim();
-                const cleanEmail = memberEmail.trim().toLowerCase();
+                const cleanEmail = normalizeAccessEmail(memberEmail);
                 if (!cleanName) {
                   setMemberError('Informe o nome do membro.');
                   return;
                 }
-                if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+                if (cleanEmail && !isValidAccessEmail(cleanEmail)) {
                   setMemberError('Informe um e-mail válido.');
+                  return;
+                }
+                if (cleanEmail && isMasterAdminEmail(cleanEmail)) {
+                  setMemberError('Este e-mail já pertence à administração geral do sistema.');
+                  return;
+                }
+                if (
+                  cleanEmail &&
+                  sellers.some(
+                    (s) => s.id !== editingMemberId && normalizeAccessEmail(s.email) === cleanEmail
+                  )
+                ) {
+                  setMemberError('Já existe um colaborador cadastrado com este e-mail.');
                   return;
                 }
                 const payload = {
@@ -860,7 +884,7 @@ export function AdminPortalView({
                 <h3 className="text-sm font-semibold text-slate-900">
                   {editingMemberId ? 'Editar membro da equipe' : 'Cadastrar membro da equipe'}
                 </h3>
-                {editingMemberId ? (
+                {editingMemberId && (
                   <button
                     type="button"
                     onClick={() => {
@@ -876,19 +900,6 @@ export function AdminPortalView({
                     className="text-[11px] font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Cancelar edição
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMemberName('Coordenador Copave');
-                      setMemberEmail(COORDINATOR_EMAIL);
-                      setMemberRole('coordenador');
-                      setMemberError('');
-                    }}
-                    className="text-[11px] font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    Preencher coordenador
                   </button>
                 )}
               </div>
@@ -1089,13 +1100,36 @@ export function AdminPortalView({
                             >
                               {ch.aiEnabled ? 'IA ativa' : 'IA pausada'}
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => void onDeleteChannel(ch.id)}
-                              className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            {confirmDeleteChannelId === ch.id ? (
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setConfirmDeleteChannelId(null);
+                                    void onDeleteChannel(ch.id);
+                                  }}
+                                  className="px-2 py-1 text-[11px] font-semibold text-white bg-red-600 rounded hover:bg-red-700 cursor-pointer"
+                                >
+                                  Confirmar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteChannelId(null)}
+                                  className="px-2 py-1 text-[11px] text-slate-600 hover:text-slate-900 cursor-pointer"
+                                >
+                                  Cancelar
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteChannelId(ch.id)}
+                                title="Remover canal"
+                                className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
@@ -1357,7 +1391,7 @@ export function AdminPortalView({
                           <div
                             style={
                               m.sender === 'ai'
-                                ? { backgroundColor: activeDealer.brandColor || '#E6392A' }
+                                ? { backgroundColor: activeDealer.brandColor || '#047857' }
                                 : undefined
                             }
                             className={`max-w-[88%] rounded-xl px-3.5 py-2 text-xs leading-relaxed ${
@@ -1568,11 +1602,12 @@ export function AdminPortalView({
                     <div className="bg-slate-50 px-4 py-2 border-b border-slate-200 text-[11px] text-slate-500">
                       Celular — Navegação inferior
                     </div>
-                    <div className="grid grid-cols-4 py-2.5 px-2 bg-white text-center text-[11px] font-medium">
+                    <div className="grid grid-cols-5 py-2.5 px-1 bg-white text-center text-[10px] font-medium">
                       <span style={{ color: wlColor }}>Início</span>
                       <span className="text-slate-500">Funil</span>
                       <span className="text-slate-500">Chat IA</span>
                       <span className="text-slate-500">Estoque</span>
+                      <span className="text-slate-500">Agenda</span>
                     </div>
                   </div>
 
@@ -1601,6 +1636,15 @@ export function AdminPortalView({
             channels={channels}
             onImportBackup={onImportBackup}
             importing={importingBackup}
+            onResetAllData={onResetAllData}
+            resetting={resetting}
+            hasAnyData={
+              dealerships.length > 0 ||
+              sellers.length > 0 ||
+              leads.length > 0 ||
+              vehicles.length > 0 ||
+              channels.length > 0
+            }
           />
         )}
       </main>

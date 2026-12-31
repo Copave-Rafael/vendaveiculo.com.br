@@ -37,6 +37,7 @@ export function InventoryView({
   const [statusFilter, setStatusFilter] = useState<'all' | VehicleStatus>('all');
   const [showModal, setShowModal] = useState(false);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Form state
   const [brand, setBrand] = useState('');
@@ -254,14 +255,36 @@ export function InventoryView({
                     )}
 
                     {canManageInventory && canDeleteVehicle(v) && (
-                      <button
-                        type="button"
-                        onClick={() => void onDeleteVehicle(v.id)}
-                        title="Excluir veículo"
-                        className="p-1.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      confirmDeleteId === v.id ? (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDeleteId(null);
+                              void onDeleteVehicle(v.id);
+                            }}
+                            className="px-2 py-1 text-[11px] font-semibold text-white bg-red-600 rounded hover:bg-red-700 cursor-pointer"
+                          >
+                            Confirmar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1 text-[11px] text-slate-600 hover:text-slate-900 cursor-pointer"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(v.id)}
+                          title="Excluir veículo"
+                          className="p-1.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )
                     )}
                   </div>
                 </div>

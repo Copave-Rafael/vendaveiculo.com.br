@@ -3,6 +3,7 @@ import {
   DEFAULT_AI_FAQ,
   DEFAULT_STORE_SETTINGS,
   FIELD_LIMITS,
+  normalizeAccessEmail,
   type AiTone,
   type ChannelDepartment,
   type ConnectionState,
@@ -32,6 +33,7 @@ export interface PortableDealership {
   aiFaq: string;
   qualificationQuestions: string;
   roundRobinIndex: number;
+  sellersCanViewAllLeads: boolean;
 }
 
 export interface PortableSeller {
@@ -93,13 +95,14 @@ export function buildDatabaseBackupPayload(
       aiFaq: d.aiFaq || '',
       qualificationQuestions: d.qualificationQuestions || '',
       roundRobinIndex: Number.isFinite(d.roundRobinIndex) ? Math.max(0, Math.round(d.roundRobinIndex)) : 0,
+      sellersCanViewAllLeads: d.sellersCanViewAllLeads !== false,
     })),
     sellers: sellers
       .filter((s) => !s.dealershipId || dealerIds.has(s.dealershipId))
       .map((s) => ({
         dealershipLegacyKey: s.dealershipId || '',
         name: s.name,
-        email: (s.email || '').toLowerCase(),
+        email: normalizeAccessEmail(s.email),
         memberRole: s.memberRole || 'vendedor',
         phone: s.phone || '',
         specialty: s.specialty || 'ambos',
@@ -210,6 +213,7 @@ export function parseAndValidateBackupJson(rawText: string): DatabaseBackupPaylo
         DEFAULT_STORE_SETTINGS.qualificationQuestions
       ),
       roundRobinIndex: asNonNegInt(d.roundRobinIndex),
+      sellersCanViewAllLeads: typeof d.sellersCanViewAllLeads === 'boolean' ? d.sellersCanViewAllLeads : true,
     });
   }
 
@@ -224,7 +228,7 @@ export function parseAndValidateBackupJson(rawText: string): DatabaseBackupPaylo
     sellers.push({
       dealershipLegacyKey: asStr(s.dealershipLegacyKey, 128),
       name,
-      email: asStr(s.email, 200).toLowerCase(),
+      email: normalizeAccessEmail(asStr(s.email, 200)),
       memberRole: VALID_MEMBER_ROLES.includes(roleRaw) ? roleRaw : 'vendedor',
       phone: asStr(s.phone, 30),
       specialty: VALID_SPECIALTIES.includes(specRaw) ? specRaw : 'ambos',

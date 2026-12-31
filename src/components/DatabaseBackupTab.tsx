@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Database, Download, Upload, CheckCircle2 } from 'lucide-react';
+import { Database, Download, Upload, CheckCircle2, Trash2 } from 'lucide-react';
 import type { Dealership, Seller, WhatsAppChannel } from '../types/crm';
 import {
   buildDatabaseBackupPayload,
@@ -18,6 +18,9 @@ interface DatabaseBackupTabProps {
   channels: WhatsAppChannel[];
   onImportBackup: (payload: DatabaseBackupPayload) => Promise<void>;
   importing: boolean;
+  onResetAllData?: () => Promise<void>;
+  resetting?: boolean;
+  hasAnyData?: boolean;
 }
 
 export function DatabaseBackupTab({
@@ -28,12 +31,16 @@ export function DatabaseBackupTab({
   channels,
   onImportBackup,
   importing,
+  onResetAllData,
+  resetting = false,
+  hasAnyData = false,
 }: DatabaseBackupTabProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [exportDealerId, setExportDealerId] = useState('all');
   const [pendingImport, setPendingImport] = useState<DatabaseBackupPayload | null>(null);
   const [importError, setImportError] = useState('');
   const [lastExportLabel, setLastExportLabel] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const handleExportAll = () => {
     const payload = buildDatabaseBackupPayload(dealerships, sellers, channels, projectId);
@@ -321,6 +328,53 @@ export function DatabaseBackupTab({
                 </div>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {onResetAllData && hasAnyData && (
+        <section className="bg-white border border-red-200 rounded-xl px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-red-900">Limpeza administrativa</h3>
+            <p className="text-xs text-slate-600 mt-0.5">
+              {confirmReset
+                ? 'Confirma a exclusão permanente de todas as concessionárias, equipe, estoque, leads, conversas, agendamentos e canais?'
+                : 'Apaga todos os cadastros atuais para reiniciar o sistema do zero. Recomendamos exportar um backup antes.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {confirmReset ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  disabled={resetting}
+                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await onResetAllData();
+                    setConfirmReset(false);
+                  }}
+                  disabled={resetting}
+                  className="px-3 py-1.5 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+                >
+                  {resetting ? 'Limpando...' : 'Confirmar limpeza'}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmReset(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 whitespace-nowrap cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Resetar cadastros
+              </button>
+            )}
           </div>
         </section>
       )}

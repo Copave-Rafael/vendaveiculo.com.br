@@ -14,6 +14,7 @@ import { getOffsetIso } from '../lib/format';
 interface LeadDrawerProps {
   lead: Lead | null;
   sellers: Seller[];
+  brandColor?: string;
   onClose: () => void;
   onSave: (leadId: string, patch: Partial<Lead>) => Promise<void>;
   onDelete: (leadId: string) => Promise<void>;
@@ -34,6 +35,7 @@ interface LeadDrawerProps {
 export function LeadDrawer({
   lead,
   sellers,
+  brandColor = '#047857',
   onClose,
   onSave,
   onDelete,
@@ -60,6 +62,7 @@ export function LeadDrawer({
   const [apptDate, setApptDate] = useState(getOffsetIso(1));
   const [apptTime, setApptTime] = useState('10:00');
   const [apptNotes, setApptNotes] = useState('');
+  const [scheduling, setScheduling] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -107,21 +110,27 @@ export function LeadDrawer({
   };
 
   const handleSchedule = async () => {
-    const seller = sellers.find((s) => s.id === sellerId);
-    await onScheduleAppointment({
-      leadId: lead.id,
-      leadName: lead.name,
-      sellerId: seller?.id || '',
-      sellerName: seller?.name || '',
-      type: apptType,
-      date: apptDate,
-      time: apptTime,
-      notes: apptNotes.trim().slice(0, 500),
-    });
-    setStage('visita_agendada');
-    setAiActive(false);
-    setShowApptForm(false);
-    setApptNotes('');
+    if (scheduling || !apptDate.trim() || !apptTime.trim()) return;
+    setScheduling(true);
+    try {
+      const seller = sellers.find((s) => s.id === sellerId);
+      await onScheduleAppointment({
+        leadId: lead.id,
+        leadName: lead.name,
+        sellerId: seller?.id || '',
+        sellerName: seller?.name || '',
+        type: apptType,
+        date: apptDate,
+        time: apptTime,
+        notes: apptNotes.trim().slice(0, 500),
+      });
+      setStage('visita_agendada');
+      setAiActive(false);
+      setShowApptForm(false);
+      setApptNotes('');
+    } finally {
+      setScheduling(false);
+    }
   };
 
   return (
@@ -157,7 +166,8 @@ export function LeadDrawer({
             <button
               type="button"
               onClick={() => onOpenInbox(lead)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#E6392A] rounded-lg hover:bg-[#C82B1E] transition-colors cursor-pointer"
+              style={{ backgroundColor: brandColor }}
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white rounded-lg hover:brightness-95 transition-[filter] cursor-pointer"
             >
               <MessageSquare className="w-3.5 h-3.5" />
               Abrir chat WhatsApp
@@ -243,10 +253,12 @@ export function LeadDrawer({
                 </button>
                 <button
                   type="button"
+                  disabled={scheduling || !apptDate.trim() || !apptTime.trim()}
                   onClick={() => void handleSchedule()}
-                  className="px-3 py-1.5 text-xs font-semibold text-white bg-[#E6392A] rounded-lg hover:bg-[#C82B1E] cursor-pointer"
+                  style={{ backgroundColor: brandColor }}
+                  className="px-3 py-1.5 text-xs font-semibold text-white rounded-lg hover:brightness-95 disabled:opacity-60 cursor-pointer"
                 >
-                  Confirmar visita
+                  {scheduling ? 'Agendando...' : 'Confirmar visita'}
                 </button>
               </div>
             </div>
@@ -278,7 +290,7 @@ export function LeadDrawer({
                 <option value="">Sem vendedor (fila)</option>
                 {sellers.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name}
+                    {s.name}{s.active ? '' : ' (pausado)'}
                   </option>
                 ))}
               </select>

@@ -47,7 +47,7 @@ export function InboxView({
   sellers,
   settings,
   aiFaq,
-  brandColor = '#E6392A',
+  brandColor = '#047857',
   onSendMessage,
   onApplySdrResult,
   onToggleAi,

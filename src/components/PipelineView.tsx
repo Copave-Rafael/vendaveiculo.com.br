@@ -21,7 +21,7 @@ interface PipelineViewProps {
 export function PipelineView({
   leads,
   sellers,
-  brandColor = '#E6392A',
+  brandColor = '#047857',
   onMoveStage,
   onOpenLead,
   onOpenInbox,

@@ -230,10 +230,10 @@ export interface SdrApiResponse {
 }
 
 export const BRAND_COLOR_PRESETS: { name: string; hex: string }[] = [
-  { name: 'Vermelho Corsa', hex: '#E6392A' },
-  { name: 'Obsidiana', hex: '#0B1220' },
+  { name: 'Esmeralda Performance', hex: '#047857' },
+  { name: 'Carbono Obsidiana', hex: '#090E12' },
   { name: 'Azul Royal', hex: '#1D4ED8' },
-  { name: 'Verde Esmeralda', hex: '#047857' },
+  { name: 'Vermelho Corsa', hex: '#E6392A' },
   { name: 'Bordô Clássico', hex: '#881337' },
   { name: 'Âmbar Nobre', hex: '#B45309' },
 ];

@@ -44,6 +44,7 @@ export function AppointmentsView({
   const [sellerFilter, setSellerFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | AppointmentStatus>('all');
   const [showModal, setShowModal] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const [leadId, setLeadId] = useState('');
   const [sellerId, setSellerId] = useState('');
@@ -208,14 +209,36 @@ export function AppointmentsView({
                     </td>
                     <td className="py-3.5 px-6 text-right">
                       {canDeleteAppointment(appt) && (
-                        <button
-                          type="button"
-                          onClick={() => void onDelete(appt.id)}
-                          title="Remover agendamento"
-                          className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        confirmDeleteId === appt.id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmDeleteId(null);
+                                void onDelete(appt.id);
+                              }}
+                              className="px-2 py-1 text-[11px] font-semibold text-white bg-red-600 rounded hover:bg-red-700 cursor-pointer"
+                            >
+                              Confirmar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1 text-[11px] text-slate-600 hover:text-slate-900 cursor-pointer"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(appt.id)}
+                            title="Remover agendamento"
+                            className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )
                       )}
                     </td>
                   </tr>

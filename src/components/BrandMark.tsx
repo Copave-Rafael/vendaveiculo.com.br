@@ -7,14 +7,16 @@ interface BrandMarkProps {
   logoUrl?: string;
   size?: 'sm' | 'md' | 'lg';
   variant?: 'default' | 'emblem';
+  surface?: 'light' | 'dark';
 }
 
 export function BrandMark({
   name,
-  brandColor = '#E6392A',
+  brandColor = '#047857',
   logoUrl,
   size = 'md',
   variant = 'default',
+  surface = 'light',
 }: BrandMarkProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -24,8 +26,8 @@ export function BrandMark({
 
   const safeLogo = sanitizeImageUrl(logoUrl);
   const sizeClass =
-    size === 'sm' ? 'w-7 h-7 text-[11px]' : size === 'lg' ? 'w-11 h-11 text-base' : 'w-9 h-9 text-xs';
-  const radiusClass = size === 'sm' ? 'rounded-md' : size === 'lg' ? 'rounded-xl' : 'rounded-lg';
+    size === 'sm' ? 'w-8 h-8 text-[11px]' : size === 'lg' ? 'w-11 h-11 text-base' : 'w-9 h-9 text-xs';
+  const radiusClass = size === 'sm' ? 'rounded-lg' : size === 'lg' ? 'rounded-xl' : 'rounded-lg';
 
   const initials = (name || 'VV')
     .trim()
@@ -46,29 +48,30 @@ export function BrandMark({
     );
   }
 
-  // Bespoke interlocking V-chevron geometric mark for Venda Veículo platform emblem
+  // Bespoke aerodynamic twin-route VV emblem for Venda Veículo platform identity
   const isPlatformEmblem =
     variant === 'emblem' ||
     name.trim().toLowerCase() === 'venda veículo' ||
     name.trim().toLowerCase() === 'venda veiculo';
 
   if (isPlatformEmblem) {
+    const isDarkSurface = surface === 'dark';
     return (
       <div
-        style={{ backgroundColor: brandColor || '#E6392A' }}
-        className={`${sizeClass} ${radiusClass} text-white flex items-center justify-center shrink-0`}
+        className={`${sizeClass} ${radiusClass} flex items-center justify-center shrink-0 ${
+          isDarkSurface
+            ? 'bg-[#10171D] ring-1 ring-white/15'
+            : 'bg-[#090E12] ring-1 ring-black/10'
+        }`}
         aria-hidden="true"
       >
-        <svg viewBox="0 0 32 32" fill="none" className="w-[62%] h-[62%]">
-          <path
-            d="M4.5 7.5L13 24.5L16.2 18.2L10.9 7.5H4.5Z"
-            fill="currentColor"
-          />
-          <path
-            d="M16.4 7.5L21.1 16.9L25.6 7.5H28.5L19.4 25.5L16.2 19.1L13.1 7.5H16.4Z"
-            fill="currentColor"
-            fillOpacity="0.92"
-          />
+        <svg viewBox="0 0 36 36" fill="none" className="w-[74%] h-[74%]">
+          {/* Left momentum facet — white */}
+          <path d="M5.5 10L14.3 27L18.2 19.6L13.2 10H5.5Z" fill="#FFFFFF" />
+          {/* Right precision chevron — Performance Emerald */}
+          <path d="M22.2 10L17.9 18.4L20.6 23.6L30.5 10H22.2Z" fill="#10B981" />
+          {/* Lower apex notch for razor symmetry */}
+          <path d="M14.3 27L17.4 27L20.6 23.6L18.2 19.6L14.3 27Z" fill="#34D399" fillOpacity="0.88" />
         </svg>
       </div>
     );
@@ -76,7 +79,7 @@ export function BrandMark({
 
   return (
     <div
-      style={{ backgroundColor: brandColor || '#E6392A' }}
+      style={{ backgroundColor: brandColor || '#047857' }}
       className={`${sizeClass} ${radiusClass} text-white font-display font-bold tracking-tight flex items-center justify-center shrink-0`}
       aria-hidden="true"
     >

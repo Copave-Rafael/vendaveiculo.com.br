@@ -29,7 +29,7 @@ export function OverviewView({
   leads,
   vehicles,
   appointments,
-  brandColor = '#E6392A',
+  brandColor = '#047857',
   storeName = 'Venda Veículo',
   onNavigate,
   onOpenLead,

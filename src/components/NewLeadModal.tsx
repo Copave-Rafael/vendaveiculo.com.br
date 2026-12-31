@@ -172,7 +172,7 @@ export function NewLeadModal({
                 <option value="">Automático (roleta)</option>
                 {sellers.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name}
+                    {s.name}{s.active ? '' : ' (pausado)'}
                   </option>
                 ))}
               </select>

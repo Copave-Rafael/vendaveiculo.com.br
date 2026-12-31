@@ -48,7 +48,7 @@ const SPECIALTY_LABELS: Record<SellerSpecialty, string> = {
 
 export function StoreTeamView({
   dealershipName,
-  brandColor = '#E6392A',
+  brandColor = '#047857',
   sellers,
   sellersCanViewAllLeads,
   canManageAllRoles,
